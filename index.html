@@ -304,9 +304,10 @@ function swDiag(){
   out.push('آخر تواريخ في نسخة الشيخ: ' + Object.keys(sd).sort().slice(-3).join(' ، '));
   out.push('تقارير الشيخ محمّلة في الخلفية: ' + (loaded.sheikh ? 'أيوه' : 'لأ'));
   var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-  ov.innerHTML = '<div style="background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:12px;direction:rtl"><pre style="white-space:pre-wrap;font:12.5px/1.7 system-ui;margin:0 0 10px"></pre><button type="button" style="width:100%;padding:10px;border:0;border-radius:10px;background:#0F2440;color:#fff;font:inherit;font-weight:700">إغلاق</button></div>';
+  ov.innerHTML = '<div style="background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:12px;direction:rtl"><pre style="white-space:pre-wrap;font:12.5px/1.7 system-ui;margin:0 0 10px"></pre><button type="button" style="width:100%;padding:10px;border:0;border-radius:10px;background:#0F2440;color:#fff;font:inherit;font-weight:700">إغلاق</button><button type="button" style="width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:#A3312B;color:#fff;font:inherit;font-weight:700">رجّعي الفصول اللي اتشالت بزرار ✓ اختبر</button></div>';
   ov.querySelector('pre').textContent = out.join('\n');
   ov.querySelector('button').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('button')[1].onclick = function(){ try{ localStorage.removeItem(SW_DONE_KEY); }catch(e){} ov.remove(); renderTodayBox(); };
   document.body.appendChild(ov);
 }
 function renderTodayBox(){
@@ -353,6 +354,7 @@ document.getElementById('todayBox').addEventListener('click', function(){ openAp
 window.addEventListener('storage', function(e){ if(e.key === SCHED_KEY || e.key === 'quran-sheikh:tested' || e.key === 'quran-tests:list' || e.key === 'quran-single-surah:list') renderTodayBox(); });
 document.addEventListener('visibilitychange', function(){ if(!document.hidden && current === null) renderTodayBox(); });
 setInterval(function(){ if(current === null) renderTodayBox(); }, 60000);
+try{ if(localStorage.getItem('quran-index:doneLateReset1') !== '1'){ localStorage.removeItem(SW_DONE_KEY); localStorage.setItem('quran-index:doneLateReset1', '1'); } }catch(e){}
 renderTodayBox();
 // بنحمّل برنامج الجدول في الخلفية عشان يتزامن مع السحابة ويحدّث الملخص من غير ما تفتحيه
 if(!window.__SHK_K){ try{ document.getElementById('f_schedule').src = makeUrl('schedule'); loaded.schedule = true; }catch(e){} }
