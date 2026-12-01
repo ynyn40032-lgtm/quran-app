@@ -1218,7 +1218,10 @@ $('bkBtn').addEventListener('click', () => {
     const VT = {};
     results.filter(valid).forEach(r => { const n = canonT(r.supervisorName), c = clsKey(r.className); if(!n || !c) return; const b = nrm(String(brOf(r)).replace(/^\s*فرع\s+/, '')); [c + '|*', b ? c + '|' + b : ''].forEach(k => { if(!k) return; const o = VT[k] = VT[k] || {}, nk = nrm(n); (o[nk] = o[nk] || {n: n, c: 0}).c++; }); });
     const bestVote = r => { const c = clsKey(r.className); if(!c) return null; const b = nrm(String(brOf(r)).replace(/^\s*فرع\s+/, '')), o = (b && VT[c + '|' + b]) || VT[c + '|*']; let best = null; Object.keys(o || {}).forEach(k => { if(!best || o[k].c > best.c) best = o[k]; }); return best ? best.n : null; };
+    /* تصحيح يدوي: فصل الزبير عند المحفظة «هاجر» (اللي عندها الفصول الفردي) مش مريم — ومش هاجر عيد */
+    const FORCE_T = {'الزبير': 'هاجر'}, forcedT = r => FORCE_T[clsKey(r.className)] ? canonT(FORCE_T[clsKey(r.className)]) : '';
     const teacherOf = r => {
+      { const f = forcedT(r); if(f) return f; }
       /* الفصل بيتنسب للمحفظة اللي في الجدول (باسم الفصل بالظبط وبالفرع)، فمفيش فصل بيروح لمحفظة تانية؛ الاسم المكتوب في الاختبار احتياطي بس لو الفصل مش في الجدول */
       const bk = x => nrm(String(x || '').replace(/^\s*فرع\s+/, '')), br = bk(brOf(r)), sp = nrm(cleanT(r.supervisorName));
       const pick = rows => {
@@ -1240,8 +1243,8 @@ $('bkBtn').addEventListener('click', () => {
     /* فرع الاختبار: المسجّل فيه، وإلا فرع الفصل ده عند المحفظة دي في الجدول */
     const brFor = (r, n) => { const b = brOf(r); if(b) return b; const k = clsKey(r.className), row = TM.find(i => clsKey(i.c) === k && nrm(canonT(i.t)) === nrm(n) && String(i.b || '').trim()); return row ? String(row.b).trim() : ''; };
     const BSET = {}; Object.keys(TMBR).forEach(k => { BSET[k] = Object.assign({}, TMBR[k]); });
-    results.filter(valid).forEach(r => { const n = teacherOf(r) || tName(r), b = brFor(r, n); if(!b) return; (BSET[nrm(n)] = BSET[nrm(n)] || {})[bk2(b)] = b; });
-    const labT = r => { const n = teacherOf(r) || tName(r), b = brFor(r, n), bs = BSET[nrm(n)]; return (b && bs && Object.keys(bs).length > 1) ? n + ' — ' + (/^فرع\s/.test(b) ? b : 'فرع ' + b) : n; };
+    results.filter(valid).filter(r => !forcedT(r)).forEach(r => { const n = teacherOf(r) || tName(r), b = brFor(r, n); if(!b) return; (BSET[nrm(n)] = BSET[nrm(n)] || {})[bk2(b)] = b; });
+    const labT = r => { { const f = forcedT(r); if(f) return f; } const n = teacherOf(r) || tName(r), b = brFor(r, n), bs = BSET[nrm(n)]; return (b && bs && Object.keys(bs).length > 1) ? n + ' — ' + (/^فرع\s/.test(b) ? b : 'فرع ' + b) : n; };
     list.forEach(r => {
       if(/^غير محدد/.test(nrm(teacherOf(r) || tName(r)))) return; /* من غير محفظة: مش بتظهر في المحفظات */
       const t = labT(r);
