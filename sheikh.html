@@ -59,6 +59,8 @@ if('serviceWorker' in navigator){
   #login .box{ width:100%; max-width:360px; background:var(--cream); border-radius:20px; border-top:4px solid var(--gold); padding:24px 20px; text-align:center; }
   #login h2{ margin:0 0 4px; }
   #login p{ margin:0 0 16px; color:var(--muted); font-size:14px; }
+  /* خط صريح لخانات الدخول: بعض أجهزة ويندوز القديمة بتعرض الحروف الإنجليزي رموز غريبة مع الخط الافتراضي */
+  #em, #pw{ font-family: Arial, Tahoma, 'Segoe UI', sans-serif !important; }
   input{ width:100%; padding:12px; margin-bottom:10px; border:1.5px solid var(--line); border-radius:10px; font:inherit; font-size:16px; background:#fff; }
   .primary{ width:100%; padding:13px; background:var(--navy); color:#F4EFDC; border:0; border-radius:10px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; }
   .primary:disabled{ opacity:.6; }
