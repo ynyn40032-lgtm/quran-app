@@ -1215,21 +1215,24 @@ $('bkBtn').addEventListener('click', () => {
     const T = {};
     /* محفظة الفصل (من الجدول اللي بيبعته برنامج الاختبارات) — بتجمّع فصولها سواء اختبرت على جزء أو سورة، مش حسب المختبِرة */
     const TM = []; rosters.forEach(x => (Array.isArray(x.teachers) ? x.teachers : []).forEach(i => { if(i && i.c && i.t) TM.push(i); }));
+    const VT = {};
+    results.filter(valid).forEach(r => { const n = canonT(r.supervisorName), c = clsKey(r.className); if(!n || !c) return; const b = nrm(String(brOf(r)).replace(/^\s*فرع\s+/, '')); [c + '|*', b ? c + '|' + b : ''].forEach(k => { if(!k) return; const o = VT[k] = VT[k] || {}, nk = nrm(n); (o[nk] = o[nk] || {n: n, c: 0}).c++; }); });
+    const bestVote = r => { const c = clsKey(r.className); if(!c) return null; const b = nrm(String(brOf(r)).replace(/^\s*فرع\s+/, '')), o = (b && VT[c + '|' + b]) || VT[c + '|*']; let best = null; Object.keys(o || {}).forEach(k => { if(!best || o[k].c > best.c) best = o[k]; }); return best ? best.n : null; };
     const teacherOf = r => {
       /* الفصل بيتنسب للمحفظة اللي في الجدول (باسم الفصل بالظبط وبالفرع)، فمفيش فصل بيروح لمحفظة تانية؛ الاسم المكتوب في الاختبار احتياطي بس لو الفصل مش في الجدول */
       const bk = x => nrm(String(x || '').replace(/^\s*فرع\s+/, '')), br = bk(brOf(r)), sp = nrm(cleanT(r.supervisorName));
       const pick = rows => {
         const mb = br ? rows.filter(i => bk(i.b) === br) : [];
-        if(br && !mb.length && rows.some(i => bk(i.b))) return null; /* الفصل ده في الجدول في فرع تاني بس: مانخدش محفظة فرع تاني */
+        if(br && !mb.length && rows.some(i => bk(i.b))) return bestVote(r); /* الفصل ده في الجدول في فرع تاني بس: مانخدش محفظة فرع تاني */
         const cand = mb.length ? mb : rows, names = [];
         cand.forEach(i => { const n = canonT(i.t); if(n && !names.some(x => nrm(x) === nrm(n))) names.push(n); });
         if(names.length === 1) return names[0];
-        return names.find(x => nrm(x) === sp) || null; /* نفس الاسم عند أكتر من محفظة ومعرفناش الفرع: اللي مكتوب في الاختبار لو موجود في الجدول */
+        return bestVote(r); /* نفس الاسم عند أكتر من محفظة ومعرفناش الفرع: أكتر اسم محفظة مكتوب على اختبارات الفصل ده */
       };
       const exact = TM.filter(i => nrm(i.c) === nrm(r.className)); /* «فصل خالد» غير «خالد» */
       if(exact.length) return pick(exact);
       const k = clsKey(r.className), loose = TM.filter(i => clsKey(i.c) === k);
-      return loose.length ? pick(loose) : null;
+      return loose.length ? pick(loose) : bestVote(r);
     };
     /* لو نفس اسم المحفظة في أكتر من فرع (زي هاجر): بنكتب جنب الاسم اسم الفرع عشان يتفرقوا */
     const bk2 = x => nrm(String(x || '').replace(/^\s*فرع\s+/, ''));
@@ -1281,8 +1284,8 @@ $('bkBtn').addEventListener('click', () => {
   };
   function openTeachers(){
     const old = document.getElementById('tcOv'); if(old){ if(window.__tcCloser) window.__tcCloser(); else old.remove(); }
-    let D, names, cur = null;
-    const load = () => { D = tcData(); names = Object.keys(D.T).sort((a, b) => a.localeCompare(b, 'ar')); };
+    let D, names, cur = null, ymSel = null;
+    const load = () => { D = ymSel ? tcData(ymSel) : tcData(); if(!ymSel && !Object.keys(D.T).length){ try{ const ms = []; results.filter(valid).forEach(r => { const m = dOf(r).slice(0, 7); if(/^\d{4}-\d{2}$/.test(m) && ms.indexOf(m) < 0) ms.push(m); }); ms.sort().reverse(); for(let q = 0; q < ms.length; q++){ const D2 = tcData(ms[q]); if(Object.keys(D2.T).length){ D = D2; break; } } }catch(e){} } names = Object.keys(D.T).sort((a, b) => a.localeCompare(b, 'ar')); };
     load();
     const ov = document.createElement('div'); ov.id = 'tcOv';
     const box = document.createElement('div'); box.className = 'tc-box'; ov.appendChild(box);
@@ -1315,18 +1318,15 @@ $('bkBtn').addEventListener('click', () => {
       const now0 = new Date(), nowYm = now0.getFullYear() + '-' + p2(now0.getMonth() + 1);
       if(yms.length){ let yy = +yms[0].slice(0, 4), mm = +yms[0].slice(5, 7); const lastYm = yms[yms.length - 1] > nowYm ? yms[yms.length - 1] : nowYm, all = []; for(let g = 0; g < 600; g++){ const k = yy + '-' + p2(mm); all.push(k); if(k >= lastYm) break; mm++; if(mm > 12){ mm = 1; yy++; } } yms = all; }
       const cardOf = x => '<div class="tc-c' + (x.fail ? ' bad' : '') + '"><span><b>' + esc(x.name) + '</b>' + (x.ind ? '<span style="display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;background:#efe6ff;color:#5b3a9a;margin-inline-start:4px;">🧍 فردي</span>' : '') + ' ' + kindBadge(x) + (x.subs.length && !x.ind ? '<br><small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + (x.sups.some(v => nrm(v) !== nrm(x.tn)) ? '<br><small style="color:#b02a2a;font-weight:700">⚠️ المكتوب في «اسم المحفظ/ة» وقت الاختبار: ' + esc(x.sups.join('، ')) + '</small>' : '') + (x.dates.length && !x.ind ? '<br><small style="color:#555;font-weight:700">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</small>' : '') + (x.ind ? indList(x) : '') + '</span>' + ('<span style="text-align:center;font-weight:800;line-height:1.5"><span style="color:#555;font-size:13px">' + ad(x.pass + x.fail) + ' طالب/ة</span><br><span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span><br><span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span></span>') + '</div>';
-      box.innerHTML = TOPBTN('tcClose2') + '<h2>📅 الاختبارات بترتيب الشهور</h2><div class="tc-sub">كل شهر وفيه فصوله اللي اختبرت، تحت اسم محفظتها</div>' +
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>📅 الاختبارات بترتيب الشهور</h2><div class="tc-sub">افتحي الشهر وشوفي محفظاته، وافتحي كل محفظة بفصولها</div>' +
         (yms.length ? yms.map((ym, ix) => {
-          const M = tcData(ym), ns = Object.keys(M.T).sort((a, b) => a.localeCompare(b, 'ar'));
+          const M = tcData(ym), ns = Object.keys(M.T), ncls = ns.reduce((t, n) => t + Object.keys(M.T[n]).length, 0), nfl = ns.reduce((t, n) => t + Object.keys(M.T[n]).filter(c => M.T[n][c].fail).length, 0);
           const yh = (ix === 0 || yms[ix - 1].slice(0, 4) !== ym.slice(0, 4)) ? '<div style="text-align:center;font-weight:800;font-size:19px;color:#C79636;margin:18px 0 0;border-bottom:2px solid #C79636;padding-bottom:4px">📆 سنة ' + ad(ym.slice(0, 4)) + '</div>' : '';
-          return yh + '<div ' + (ym === nowYm ? 'id="tcCurM" ' : '') + 'style="background:#0F2440;color:#F4EFDC;font-weight:800;font-size:17px;border-radius:10px;padding:8px 12px;margin:14px 0 8px">🗓️ ' + esc(M.month) + '</div>' +
-            (ns.length ? ns.map(n => {
-              const cs = Object.keys(M.T[n]).sort((a, b) => M.T[n][a].name.localeCompare(M.T[n][b].name, 'ar') || (M.T[n][a].kind === 's' ? 1 : 0) - (M.T[n][b].kind === 's' ? 1 : 0) || String(M.T[n][a].dates.slice().sort()[0] || '').localeCompare(String(M.T[n][b].dates.slice().sort()[0] || '')));
-              return '<div style="font-weight:800;color:#0F2440;margin:8px 0 6px">👩‍🏫 ' + esc(n) + '</div>' + cs.map(c => cardOf(M.T[n][c])).join('');
-            }).join('') : '<div style="text-align:center;padding:10px;color:#888">مفيش اختبارات الشهر ده</div>');
+          return yh + '<button type="button" class="tc-t tc-mo" data-ym="' + ym + '"' + (ym === nowYm ? ' id="tcCurM"' : '') + '><span>🗓️ ' + esc(M.month) + '</span><small>' + (ns.length ? ad(ns.length) + ' محفظة · ' + ad(ncls) + ' فصل' + (nfl ? ' · ' + ad(nfl) + ' راسب' : '') : 'مفيش اختبارات') + '</small></button>';
         }).join('') : '<div style="text-align:center;padding:20px;color:#777">مفيش اختبارات لسه.</div>') +
         '<button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
-      box.querySelector('#tcBack').onclick = showList;
+      box.querySelectorAll('.tc-mo').forEach(b => { b.onclick = () => { ymSel = b.dataset.ym; load(); showList(); }; });
+      box.querySelector('#tcBack').onclick = () => { ymSel = null; load(); showList(); };
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
       const cm = box.querySelector('#tcCurM'); if(cm){ try{ cm.scrollIntoView({block: 'center'}); }catch(e){} }
     }
