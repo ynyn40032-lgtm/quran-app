@@ -1400,7 +1400,8 @@ $('bkBtn').addEventListener('click', () => {
   }
   const tName = r => canonT(r.supervisorName) || classSupOf(r) || 'غير محددة';
   const cName = r => String(r.className || '').trim() || 'بدون فصل';
-  const brOf = r => String(r.branch || '').trim();
+  /* هاجر عيد كل اختباراتها فرع جرزا: أي اختبار متسجّل «القطوري» باسمها غلط، بيتحسب جرزا */
+  const brOf = r => { const b = String(r.branch || '').trim(); return (b && nrm(b.replace(/^\s*فرع\s+/, '')) === nrm('القطوري') && nrm(cleanT(r.supervisorName)) === nrm('هاجر عيد')) ? 'جرزا' : b; };
   /* اسم المحفظة: لو نفس الاسم في أكتر من فرع، بيتكتب جنبه اسم الفرع عشان يتفرقوا */
   const tKey = r => { const n = tName(r), b = brOf(r); if(!b) return n; const bs = new Set(results.filter(valid).filter(x => tName(x) === n).map(brOf).filter(Boolean)); return bs.size > 1 ? n + ' — ' + (/^فرع\s/.test(b) ? b : 'فرع ' + b) : n; };
   const r1 = n => Math.round(n * 10) / 10;
