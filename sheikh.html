@@ -60,10 +60,15 @@ function __fixBoot(){
       while((t = w.nextNode())) arr.push(t);
       for(var j = 0; j < arr.length; j++) convText(arr[j]);
     }
+    /* قوايم الاختيار (option) مابتقبلش صور: الإيموجي جواها بنبدّله برمز بسيط الخط المدمج بيعرضه (⭐ ← ★) */
+    var OPT_MAP = {'\u2B50':'\u2605','\u2705':'\u2713','\u274C':'\u2715'};
+    function optFix(o){ var t = o.textContent; if(!t) return; re.lastIndex = 0; if(!re.test(t)) return; re.lastIndex = 0; var n = t.replace(re, function(m){ return OPT_MAP[m] !== undefined ? OPT_MAP[m] : ''; }); if(n !== o.textContent) o.textContent = n; }
+    function fixOpts(root){ try{ if(!root) return; var p = root.nodeType === 3 ? root.parentNode : root; if(!p) return; if(p.nodeName === 'OPTION'){ optFix(p); return; } if(p.querySelectorAll){ var os = p.querySelectorAll('option'); for(var i = 0; i < os.length; i++) optFix(os[i]); } }catch(e){} }
     var MO = window.MutationObserver, pend = [], tm = null;
-    function flush(){ tm = null; var q = pend; pend = []; for(var j = 0; j < q.length; j++){ try{ if(q[j].isConnected) walk(q[j]); }catch(e){} } }
+    function flush(){ tm = null; var q = pend; pend = []; for(var j = 0; j < q.length; j++){ try{ if(q[j].isConnected) walk(q[j]); fixOpts(q[j]); }catch(e){} } }
     function start(){
       walk(doc.body || doc.documentElement);
+      fixOpts(doc.body || doc.documentElement);
       if(!MO) return;
       new MO(function(recs){
         for(var a = 0; a < recs.length; a++){
@@ -353,6 +358,7 @@ if(typeof firebase === 'undefined'){
 /* جلسة دخول مستقلة لصفحات العرض (الشيخ/المعلمات) عشان متتخبطش مع حساب المختبِرة في برنامج الاختبارات */
 const FB_VIEWER = firebase.initializeApp(FIREBASE_CONFIG, 'viewer');
 const auth = FB_VIEWER.auth(), db = FB_VIEWER.firestore();
+try{ db.settings({experimentalAutoDetectLongPolling: true, merge: true}); }catch(e){}
 
 $('loginBtn').onclick = async () => {
   const em = $('em').value.trim(), pw = $('pw').value;
@@ -838,11 +844,20 @@ $('bkBtn').addEventListener('click', () => {
       })();
       let pending = 0, silent = 0; const pendList = []; /* لسه مااختبروش ومتعلّمش عليهم */
       const used = {}, absent = [], postponed = [], excused = [], dropped = [], moved = [];
+      const __clsRes = results.filter(valid).filter(r => clsKey(r.className) === clsKey(cn)); /* اختبارات الفصل ده كلها */
       roster.forEach(n => {
         const k = nm2(n); let hit = -1;
         for(let i = 0; i < tested.length; i++){ if(!used[i] && sameStu(k, tested[i])){ hit = i; break; } }
         if(hit >= 0) used[hit] = 1;
         if(hit < 0 && cycNames.some(c => sameStu(k, c))) return; /* اختبر قبل كده في نفس الدورة */
+        /* لو الطالب ليه علامة (غياب/تأجيل/عذر/منقطع/منقول/لم يختبر) وبعدها اختبر فعلًا: يتشال من القوايم دي، وملاحظة «كان غايب...» بتفضل تحت اسمه في جدول اختباره */
+        if(hit < 0){
+          const __mk = allM.filter(m => /^\d{4}-\d{2}-\d{2}$/.test(m.d) && sameStu(k, m.k)).map(m => m.d).sort();
+          if(__mk.length){
+            const __last = __mk[__mk.length - 1];
+            if(__clsRes.some(r => sameStu(nm2(r.student), k) && dOf(r) >= __last)) return;
+          }
+        }
         const d = daysOf2(n);
         if(hit < 0 && exOf(k).length) excused.push({name: n}); /* عذر: مش غايب */
         else if(hit < 0 && drOf(k).length) dropped.push({name: n}); /* منقطع: مش غايب */
@@ -891,7 +906,11 @@ $('bkBtn').addEventListener('click', () => {
           return best;
         }catch(e){ return null; }
       };
-      out[cn] = {absent, postponed, excused, dropped, moved, pending, pendList, total: hasR ? Math.max(0, roster.length - moved.length - silent) : 0 /* المنقول مش بيتحسب في عدد الفصل */, rosterNames: roster.slice(), daysOf, noteOf};
+      /* عدد طلاب الفصل: الطلاب الفعليين بس (اللي اختبر أو ليه حالة في أي يوم)، فيطلع نفس الرقم في كل أيام الفصل. اللي مالوش أي اختبار ولا حالة ولا منقول مابيتحسبش */
+      const __keyAll = clsKey(cn);
+      const __testedEver = results.filter(valid).filter(r => clsKey(r.className) === __keyAll).map(r => nm2(r.student));
+      const __activeTotal = roster.filter(n => { const k = nm2(n); const t = __testedEver.some(x => sameStu(k, x)); return t || (!mvOf(k).length && allM.some(m => sameStu(k, m.k))); }).length;
+      out[cn] = {absent, postponed, excused, dropped, moved, pending, pendList, total: hasR ? __activeTotal : 0 /* المنقول مش بيتحسب في عدد الفصل */, rosterNames: roster.slice(), daysOf, noteOf};
     });
     return out;
   }
