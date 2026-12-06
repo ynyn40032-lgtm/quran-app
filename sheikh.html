@@ -1526,7 +1526,7 @@ function showMonths(){
     const box = document.createElement('div'); box.className = 'tc-box'; ov.appendChild(box);
     const close = overlayBack(() => { ov.remove(); window.__tcCloser = null; }); window.__tcCloser = close;
     let q = '';
-    const line = (ic, lb, p, f) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed #e3dcc3;font-weight:800;font-size:16px"><span>' + ic + ' ' + lb + '</span><span><span class="tc-ok">✅ ' + ad(p) + ' ناجح</span> · <span class="' + (f ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(f) + ' راسب</span></span></div>';
+    const line = (ic, lb, p, f) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed #e3dcc3;font-weight:800;font-size:16px"><span>' + ic + ' ' + lb + '</span><span><span class="tc-ok">' + ad(p) + ' ناجح</span> · <span class="' + (f ? 'tc-no' : 'tc-ok') + '">' + ad(f) + ' راسب</span></span></div>';
     const card = n => {
       const o = {sp: 0, sf: 0, jp: 0, jf: 0, isp: 0, isf: 0, ijp: 0, ijf: 0, hasInd: false}; let nc = 0;
       Object.keys(D.T[n]).forEach(k => { const x = D.T[n][k];
