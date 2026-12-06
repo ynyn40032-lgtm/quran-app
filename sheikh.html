@@ -792,6 +792,22 @@ $('bkBtn').addEventListener('click', () => {
   const extraHead = ab => ab ? (ab.excused.length ? ' — عذر: ' + ad(ab.excused.length) : '') + (ab.dropped.length ? ' — منقطع: ' + ad(ab.dropped.length) : '') + (ab.moved.length ? ' — منقول: ' + ad(ab.moved.length) : '') : '';
   const extraHtml = ab => (ab.excused.length ? '<div class="cr-abs" style="border-color:#2E5E8C;background:#eef5fb;color:#1d4a73"><b>📝 بعذر (' + ad(ab.excused.length) + '):</b> ' + exNames(ab.excused) + '</div>' : '') + (ab.dropped.length ? '<div class="cr-abs" style="border-color:#666;background:#f1f1f1;color:#444"><b>🚫 منقطع (' + ad(ab.dropped.length) + '):</b> ' + exNames(ab.dropped) + '</div>' : '') + (ab.moved.length ? '<div class="cr-abs" style="border-color:#6B4E9B;background:#f4effa;color:#4b3470"><b>🔄 منقول (' + ad(ab.moved.length) + '):</b> ' + exNames(ab.moved) + '</div>' : '');
   const extraT = ab => ab ? (ab.excused.length ? '*📝 بعذر (' + ad(ab.excused.length) + '):* ' + ab.excused.map(x => x.name).join('، ') + '\n' : '') + (ab.dropped.length ? '*🚫 منقطع (' + ad(ab.dropped.length) + '):* ' + ab.dropped.map(x => x.name).join('، ') + '\n' : '') + (ab.moved.length ? '*🔄 منقول (' + ad(ab.moved.length) + '):* ' + ab.moved.map(x => x.name + (x.note ? ' (' + x.note + ')' : '')).join('، ') + '\n' : '') : '';
+  /* 🆕 عدد مرات غياب الطالب عن الاختبارات (كل الفترات): من علامات «غياب» في كشف الفصل، من غير التأجيل/العذر/المنقطع/المنقول */
+  function absCount(className, branch, student){
+    try{
+      const key = clsKey(className), k = nm2(student), bk = x => String(x || '').replace(/^\s*فرع\s+/, '').trim(), br = bk(branch);
+      const days = new Set(), pd = new Set();
+      rosters.forEach(x => {
+        if(!x || clsKey(x.className) !== key) return;
+        if(br && x.branch && bk(x.branch) !== br) return;
+        (Array.isArray(x.absences) ? x.absences : []).forEach(a => { if(!a || !sameStu(k, nm2(a.n))) return; const ds = Array.isArray(a.d) ? a.d : []; if(a.t === 'p') ds.forEach(d => pd.add(String(d))); else if(a.t !== 'n' && a.t !== 'x' && a.t !== 'r' && a.t !== 'm') ds.forEach(d => days.add(String(d))); });
+        (Array.isArray(x.postponed) ? x.postponed : []).forEach(a => { if(a && sameStu(k, nm2(a.n))) (Array.isArray(a.d) ? a.d : []).forEach(d => pd.add(String(d))); });
+      });
+      pd.forEach(d => days.delete(d));
+      return days.size;
+    }catch(e){ return 0; }
+  }
+  const absTd = r => { const c = absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); };
   function absentMap(gs, o){
     const out = {}, names = [...new Set(gs.map(g => g.name))];
     const inR = d => (!o.from || d >= o.from) && (!o.to || d <= o.to);
@@ -948,12 +964,13 @@ $('bkBtn').addEventListener('click', () => {
     gs.forEach((g, gi) => {
       let pass = 0, fail = 0;
       const ab = (AB[g.name] && !abShown[g.name]) ? (abShown[g.name] = AB[g.name]) : null, ab0 = AB[g.name];
+      const mx = g.rows.every(r => isS(r)) ? 10 : (g.rows.some(r => isS(r)) ? 0 : 100); /* الدرجة من كام: بتتكتب مرة واحدة تحت عنوان «الدرجة» */
       const rows = g.rows.map((r, i) => {
         const n = Number(r.grade), p = passOf(r); if(p) pass++; else fail++;
         const label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
-        const gr = isNaN(n) ? esc(r.grade) : ad(isS(r) ? 10 : 100) + '/' + ad(n);
+        const gr = isNaN(n) ? esc(r.grade) : (mx ? ad(n) : ad(isS(r) ? 10 : 100) + '/' + ad(n));
         const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
-        return '<tr><td style="width:44px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + '</td><td>' + ms + '</td><td>' + gr + '</td><td class="' + (p ? 'cr-ok' : 'cr-no') + '">' + label + '</td></tr>';
+        return '<tr><td style="width:44px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + '</td><td>' + ms + '</td><td>' + absTd(r) + '</td><td>' + gr + '</td><td class="' + (p ? 'cr-ok' : 'cr-no') + '">' + label + '</td></tr>';
       }).join('');
       const sv = [], sj = [], ss = [];
       g.rows.forEach(r => { const v = String(r.supervisorName || '').trim(); if(v && sv.indexOf(v) < 0) sv.push(v); if(!isS(r)){ const t = subject(r); if(t && sj.indexOf(t) < 0) sj.push(t); } else { (Array.isArray(r.questions) ? r.questions : []).forEach(q => { if(q && q.surah && ss.indexOf(q.surah) < 0) ss.push(q.surah); }); } });
@@ -964,7 +981,7 @@ $('bkBtn').addEventListener('click', () => {
         (sj.length ? ' <span style="color:#1d4f8a">— ' + esc(sj.join('، ')) + '</span>' : '') +
         (ss.length ? ' <span style="color:#1d4f8a">— السورة: ' + esc(ss.join('، ')) + '</span>' : '') +
         ' <small>(' + (ab0 && ab0.total ? 'عدد طلاب الفصل: ' + ad(ab0.total + [...new Set(g.rows.map(r => nm2(r.student)))].filter(k => !(ab0.rosterNames || []).some(m => sameStu(nm2(m), k))).length) + ' — اختبر: ' + ad(new Set(g.rows.map(r => nm2(r.student))).size) : 'عدد الطلاب: ' + ad(g.rows.length)) + ' — ناجح: ' + ad(pass) + ' — راسب: ' + ad(fail) + (ab && ab.absent.length ? ' — <span style="color:#8A1F1F">غايب: ' + ad(ab.absent.length) + '</span>' : '') + (ab && ab.postponed.length ? ' — <span style="color:#8A6A20">مؤجل: ' + ad(ab.postponed.length) + '</span>' : '') + extraHead(ab) + ')</small></h3>' +
-        '<table><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th>الدرجة</th><th>النتيجة</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<table><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (ab ? (ab.absent.length ? '<div class="cr-abs"><b>الغايبين (' + ad(ab.absent.length) + '):</b> ' + ab.absent.map((x, k) => ad(k + 1) + '. ' + esc(x.name) + (x.days ? ' <small>(غاب: ' + dayW(x.days) + (x.tested ? ' — واختبر بعدها' : '') + ')</small>' : '')).join(' &nbsp;•&nbsp; ') + '</div>' : (ab.postponed.length || ab.excused.length || ab.dropped.length || ab.moved.length || !ab.total || ab.pending ? '' : '<div class="cr-abs ok">✅ مفيش غايبين (كل طلاب الفصل اختبروا)</div>')) + (ab.postponed.length ? '<div class="cr-abs" style="border-color:#8A6A20;background:#fff8e6;color:#7a5a10"><b>⏳ المؤجلين (' + ad(ab.postponed.length) + ') — حضروا ومكنوش حافظين:</b> ' + ab.postponed.map((x, k) => ad(k + 1) + '. ' + esc(x.name) + (x.days ? ' <small>(غاب قبل كده: ' + dayW(x.days) + ')</small>' : '')).join(' &nbsp;•&nbsp; ') + '</div>' : '') + extraHtml(ab) + (ab.pendList && ab.pendList.length ? '<div class="cr-abs" style="border-color:#888;background:#f6f6f6;color:#444"><b>🕓 لم يختبر بعد (' + ad(ab.pendList.length) + '):</b> ' + exNames(ab.pendList) + '</div>' : '') : '') + '</div>';
     });
     EX.forEach(x => {
@@ -1309,7 +1326,7 @@ $('bkBtn').addEventListener('click', () => {
   /* ===== 👩‍🏫 المحفظات: فصول كل محفظة في الشهر الحالي (ناجح/راسب بدون أسماء الطلاب) ===== */
   const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   const tcCss = document.createElement('style');
-  tcCss.textContent = '#tcOv{position:fixed;inset:0;z-index:2147483646;background:#1b2d4a;overflow:auto;padding:10px;direction:rtl;font-family:LatinFix,Cairo,Tahoma,Arial,sans-serif}#tcOv .tc-box{background:#fff;color:#111;max-width:820px;margin:0 auto;border-radius:14px;padding:14px;box-sizing:border-box}#tcOv h2{margin:0 0 4px;font-size:20px;color:#0F2440}#tcOv .tc-sub{color:#666;font-size:13px;margin-bottom:10px}#tcOv .tc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;font-weight:800;font-size:16px;padding:12px 14px;margin:0 0 8px;border:1px solid #C7963E;border-radius:12px;background:#f6f1e3;color:#0F2440;cursor:pointer}#tcOv .tc-t small{font-weight:600;color:#666}#tcOv .tc-c{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid #ddd;border-radius:10px;font-size:15px}#tcOv .tc-c.bad{border-color:#e0a3a3;background:#fdf2f2}#tcOv .tc-ok{color:#1a7a3c;font-weight:800}#tcOv .tc-no{color:#b02a2a;font-weight:800}#tcOv .tc-all{background:#e8f6ec;border:1px solid #9bd0ac;color:#1a7a3c;font-weight:800;border-radius:10px;padding:12px;text-align:center;margin-bottom:10px}#tcOv .tc-sum{font-weight:700;margin-bottom:10px}#tcOv .tc-b{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:#eee;color:#111;margin:6px 0 0 6px}';
+  tcCss.textContent = '#tcOv{position:fixed;inset:0;z-index:2147483646;background:#1b2d4a;overflow:auto;padding:10px;direction:rtl;font-family:LatinFix,Cairo,Tahoma,Arial,sans-serif}#tcOv .tc-box{background:#fff;color:#111;max-width:820px;margin:0 auto;border-radius:14px;padding:14px;box-sizing:border-box}#tcOv h2{margin:0 0 4px;font-size:20px;color:#0F2440}#tcOv .tc-sub{color:#666;font-size:13px;margin-bottom:10px}#tcOv .tc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;font-weight:800;font-size:16px;padding:12px 14px;margin:0 0 8px;border:1px solid #C7963E;border-radius:12px;background:#f6f1e3;color:#0F2440;cursor:pointer}#tcOv .tc-t small{font-weight:600;color:#666}#tcOv .tc-c{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid #ddd;border-radius:10px;font-size:15px}#tcOv .tc-c.bad{border-color:#e0a3a3;background:#fdf2f2}#tcOv .tc-ok{color:#1a7a3c;font-weight:800}#tcOv .tc-no{color:#b02a2a;font-weight:800}#tcOv .tc-all{background:#e8f6ec;border:1px solid #9bd0ac;color:#1a7a3c;font-weight:800;border-radius:10px;padding:12px;text-align:center;margin-bottom:10px}#tcOv .tc-sum{font-weight:700;margin-bottom:10px}#tcOv .tc-b{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:#eee;color:#111;margin:6px 0 0 6px}#tcOv .tc-c.tc-go{cursor:pointer}#tcOv .tc-hint{display:block;margin-top:4px;font-size:12px;color:#8A6A20;font-weight:700}#tcOv .tc-tbw{overflow-x:auto;margin:8px 0}#tcOv table.tc-tb{width:100%;border-collapse:collapse;font-size:15px}#tcOv .tc-tb th{background:#eadfb9;padding:8px 6px;border:1px solid #cdbf8d;font-size:14px}#tcOv .tc-tb td{padding:8px 6px;border:1px solid #d9d2b8;text-align:center}#tcOv .tc-tb td.nm{text-align:right;font-weight:700}#tcOv .tc-tb td.ok{color:#1a7a3c;font-weight:800}#tcOv .tc-tb td.no{color:#b02a2a;font-weight:800}';
   document.head.appendChild(tcCss);
   function tcData(ymArg){
     const now = ymArg ? new Date(+ymArg.slice(0, 4), +ymArg.slice(5, 7) - 1, 1) : new Date(), ym = now.getFullYear() + '-' + p2(now.getMonth() + 1);
@@ -1355,13 +1372,14 @@ $('bkBtn').addEventListener('click', () => {
       if(/^غير محدد/.test(nrm(teacherOf(r) || tName(r)))) return; /* من غير محفظة: مش بتظهر في المحفظات */
       const t = labT(r);
       const c = String(r.className || '').trim() || 'بدون فصل';
-      const isInd = indOfClass(c), kd = isInd ? 'i' : kindOf(r), tt = T[t] = T[t] || {}, ck = c + '\u0001' + kd + ((kd === 's' && !isInd) ? '\u0001' + subject(r) : ''), cc = tt[ck] = tt[ck] || {name: c, kind: kd, pass: 0, fail: 0, subs: [], dates: [], tn: teacherOf(r) || tName(r), sups: [], ind: false, kinds: {}, studs: {}};
+      const isInd = indOfClass(c), kd = isInd ? 'i' : kindOf(r), tt = T[t] = T[t] || {}, ck = c + '\u0001' + kd + ((kd === 's' && !isInd) ? '\u0001' + subject(r) : ''), cc = tt[ck] = tt[ck] || {name: c, kind: kd, pass: 0, fail: 0, subs: [], dates: [], tn: teacherOf(r) || tName(r), sups: [], ind: false, kinds: {}, studs: {}, rows: []};
       if(isInd){
         /* الفصل الفردي: كارت واحد للفصل (مش واحد لكل نوع اختبار)، وكل طالب بيتعدّ مرة واحدة بآخر نتيجة */
         cc.ind = true; cc.kinds[kindOf(r)] = 1;
         const sk = nrm(r.student), cur = cc.studs[sk];
         if(!cur || (dOf(r) + String(r.ts || 0).padStart(15, '0')) > (dOf(cur) + String(cur.ts || 0).padStart(15, '0'))) cc.studs[sk] = r;
       } else if(passOf(r)) cc.pass++; else cc.fail++;
+      cc.rows.push(r);
       { const sv = canonT(r.supervisorName); if(sv && cc.sups.indexOf(sv) < 0) cc.sups.push(sv); }
       { const dd = dOf(r); if(dd && cc.dates.indexOf(dd) < 0) cc.dates.push(dd); }
       try{ const sb = subject(r); if(sb && cc.subs.indexOf(sb) < 0) cc.subs.push(sb); }catch(e){}
@@ -1414,12 +1432,34 @@ $('bkBtn').addEventListener('click', () => {
       const cs = Object.keys(D.T[n]).sort((a, b) => D.T[n][a].name.localeCompare(D.T[n][b].name, 'ar') || (D.T[n][a].kind === 's' ? 1 : 0) - (D.T[n][b].kind === 's' ? 1 : 0) || String(D.T[n][a].dates.slice().sort()[0] || '').localeCompare(String(D.T[n][b].dates.slice().sort()[0] || ''))), nf = cs.filter(c => D.T[n][c].fail).length;
       box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(n) + ' — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصول اللي اختبرت الشهر ده</div>' +
         (nf ? '<div class="tc-sum">عدد الفصول: ' + ad(cs.length) + ' — الراسب منها: ' + ad(nf) + '</div>' : '<div class="tc-all">✅ كل الفصول ناجحة (' + ad(cs.length) + ' فصل)</div>') +
-        cs.map(c => { const x = D.T[n][c], sur = x.kind === 's'; return '<div class="tc-c' + (x.fail ? ' bad' : '') + '"><span><b>' + esc(x.name) + '</b>' + (x.ind ? '<span style="display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;background:#efe6ff;color:#5b3a9a;margin-inline-start:4px;">🧍 فردي</span>' : '') + ' ' + kindBadge(x) + (x.subs.length && !x.ind ? '<br><small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + (x.sups.some(v => nrm(v) !== nrm(x.tn)) ? '<br><small style="color:#b02a2a;font-weight:700">⚠️ المكتوب في «اسم المحفظ/ة» وقت الاختبار: ' + esc(x.sups.join('، ')) + '</small>' : '') + (x.dates.length && !x.ind ? '<br><small style="color:#555;font-weight:700">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</small>' : '') + (x.ind ? indList(x) : '') + '</span>' + ('<span style="text-align:center;font-weight:800;line-height:1.5"><span style="color:#555;font-size:13px">' + ad(x.pass + x.fail) + ' طالب/ة</span><br><span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span><br><span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span></span>') + '</div>'; }).join('') +
+        cs.map((c, ci) => { const x = D.T[n][c], sur = x.kind === 's'; return '<div class="tc-c tc-go' + (x.fail ? ' bad' : '') + '" data-ci="' + ci + '"><span><b>' + esc(x.name) + '</b>' + (x.ind ? '<span style="display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;background:#efe6ff;color:#5b3a9a;margin-inline-start:4px;">🧍 فردي</span>' : '') + ' ' + kindBadge(x) + (x.subs.length && !x.ind ? '<br><small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + (x.sups.some(v => nrm(v) !== nrm(x.tn)) ? '<br><small style="color:#b02a2a;font-weight:700">⚠️ المكتوب في «اسم المحفظ/ة» وقت الاختبار: ' + esc(x.sups.join('، ')) + '</small>' : '') + (x.dates.length && !x.ind ? '<br><small style="color:#555;font-weight:700">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</small>' : '') + (x.ind ? indList(x) : '') + '</span>' + ('<span style="text-align:center;font-weight:800;line-height:1.5"><span style="color:#555;font-size:13px">' + ad(x.pass + x.fail) + ' طالب/ة</span><br><span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span><br><span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span><span class="tc-hint">👆 اضغطي للأسماء</span></span>') + '</div>'; }).join('') +
         '<button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+      box.querySelectorAll('.tc-c.tc-go').forEach(el => { el.onclick = () => showClass(n, cs[+el.dataset.ci]); });
       box.querySelector('#tcBack').onclick = showList;
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
     }
-    function showMonths(){
+        function showClass(n, ck){
+      const x = D.T[n] && D.T[n][ck]; if(!x){ showTeacher(n); return; }
+      cur = n;
+      const rs = (x.ind ? Object.keys(x.studs).map(k => x.studs[k]) : x.rows).slice().sort((a, b) => String(a.student || '').localeCompare(String(b.student || ''), 'ar'));
+      const mx = rs.every(r => isS(r)) ? 10 : (rs.some(r => isS(r)) ? 0 : 100);
+      const rowsH = rs.map((r, i) => {
+        const g = Number(r.grade), p = passOf(r), label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
+        const gr = isNaN(g) ? esc(r.grade) : (mx ? ad(g) : ad(isS(r) ? 10 : 100) + '/' + ad(g));
+        const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
+        return '<tr><td style="width:36px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + '</td><td>' + ms + '</td><td>' + absTd(r) + '</td><td>' + gr + '</td><td class="' + (p ? 'ok' : 'no') + '">' + label + '</td></tr>';
+      }).join('');
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(x.name) + '</h2><div class="tc-sub">المحفظة: ' + esc(n) + ' — شهر ' + esc(D.month) + '</div>' +
+        '<div class="tc-sum">' + kindBadge(x) + (x.subs.length && !x.ind ? ' <small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + '</div>' +
+        (x.dates.length && !x.ind ? '<div class="tc-sub">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</div>' : '') +
+        '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span></div>' +
+        '<div class="tc-tbw"><table class="tc-tb"><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
+        '<button type="button" class="tc-b" id="tcBackT">↩ فصول ' + esc(n) + '</button><button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+      box.querySelector('#tcBackT').onclick = () => showTeacher(n);
+      box.querySelector('#tcBack').onclick = showList;
+      box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
+    }
+function showMonths(){
       cur = '__months';
       let yms = []; results.filter(valid).forEach(r => { const m = dOf(r).slice(0, 7); if(/^\d{4}-\d{2}$/.test(m) && yms.indexOf(m) < 0) yms.push(m); });
       yms.sort();
