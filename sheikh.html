@@ -211,7 +211,7 @@ header > *{min-width:0}
 .hbtns{flex-wrap:wrap}
 #trOv .tr-tabs button,#trOv .tr-b{white-space:normal !important;max-width:100%}
 header small{overflow-wrap:anywhere;max-width:100%}
-
+html.cr-zbig #clsRepOv td.nm{white-space:normal !important}
 html.cr-zbig #clsRepOv .cr-acts button{flex:1 1 100% !important}
 </style>
 </head>
@@ -237,7 +237,7 @@ html.cr-zbig #clsRepOv .cr-acts button{flex:1 1 100% !important}
   <div id="pf" class="chips"></div>
   <div id="mchips" class="chips"></div>
   <div id="chips" class="chips"></div>
-  <div class="tools"><button id="crBtn" type="button" style="background:#0F2440;color:#F4EFDC;border-color:#0F2440">📊 تقرير إجمالي الفصول</button><button id="tcBtn" type="button">👩‍🏫 المحفظات</button><button id="trBtn" type="button">📚 التقارير</button><button id="ctBtn" type="button">🎓 الشهادات</button><button id="xlBtn" type="button">⬇ تصدير Excel</button><button id="bkBtn" type="button">💾 نسخة احتياطية</button></div>
+  <div class="tools"><button id="crBtn" type="button" style="background:#0F2440;color:#F4EFDC;border-color:#0F2440">📊 تقرير إجمالي الفصول</button><button id="tcBtn" type="button">👩‍🏫 المحفظات</button><button id="tsBtn" type="button">📋 ملخص المحفظات</button><button id="trBtn" type="button">📚 التقارير</button><button id="ctBtn" type="button">🎓 الشهادات</button><button id="xlBtn" type="button">⬇ تصدير Excel</button><button id="bkBtn" type="button">💾 نسخة احتياطية</button></div>
   <div id="sum" class="sum"></div>
   <div id="list"></div>
 </main>
@@ -1326,7 +1326,7 @@ $('bkBtn').addEventListener('click', () => {
   /* ===== 👩‍🏫 المحفظات: فصول كل محفظة في الشهر الحالي (ناجح/راسب بدون أسماء الطلاب) ===== */
   const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   const tcCss = document.createElement('style');
-  tcCss.textContent = '#tcOv{position:fixed;inset:0;z-index:2147483646;background:#1b2d4a;overflow:auto;padding:10px;direction:rtl;font-family:LatinFix,Cairo,Tahoma,Arial,sans-serif}#tcOv .tc-box{background:#fff;color:#111;max-width:820px;margin:0 auto;border-radius:14px;padding:14px;box-sizing:border-box}#tcOv h2{margin:0 0 4px;font-size:20px;color:#0F2440}#tcOv .tc-sub{color:#666;font-size:13px;margin-bottom:10px}#tcOv .tc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;font-weight:800;font-size:16px;padding:12px 14px;margin:0 0 8px;border:1px solid #C7963E;border-radius:12px;background:#f6f1e3;color:#0F2440;cursor:pointer}#tcOv .tc-t small{font-weight:600;color:#666}#tcOv .tc-c{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid #ddd;border-radius:10px;font-size:15px}#tcOv .tc-c.bad{border-color:#e0a3a3;background:#fdf2f2}#tcOv .tc-ok{color:#1a7a3c;font-weight:800}#tcOv .tc-no{color:#b02a2a;font-weight:800}#tcOv .tc-all{background:#e8f6ec;border:1px solid #9bd0ac;color:#1a7a3c;font-weight:800;border-radius:10px;padding:12px;text-align:center;margin-bottom:10px}#tcOv .tc-sum{font-weight:700;margin-bottom:10px}#tcOv .tc-b{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:#eee;color:#111;margin:6px 0 0 6px}#tcOv .tc-c.tc-go{cursor:pointer}#tcOv .tc-hint{display:block;margin-top:4px;font-size:12px;color:#8A6A20;font-weight:700}#tcOv .tc-tbw{overflow-x:auto;margin:8px 0}#tcOv table.tc-tb{width:100%;border-collapse:collapse;font-size:15px}#tcOv .tc-tb th{background:#eadfb9;padding:8px 6px;border:1px solid #cdbf8d;font-size:14px}#tcOv .tc-tb td{padding:8px 6px;border:1px solid #d9d2b8;text-align:center}#tcOv .tc-tb td.nm{text-align:right;font-weight:700;white-space:nowrap}#tcOv .tc-tb td.ok{color:#1a7a3c;font-weight:800}#tcOv .tc-tb td.no{color:#b02a2a;font-weight:800}';
+  tcCss.textContent = '#tcOv{position:fixed;inset:0;z-index:2147483646;background:#1b2d4a;overflow:auto;padding:10px;direction:rtl;font-family:LatinFix,Cairo,Tahoma,Arial,sans-serif}#tcOv .tc-box{background:#fff;color:#111;max-width:820px;margin:0 auto;border-radius:14px;padding:14px;box-sizing:border-box}#tcOv h2{margin:0 0 4px;font-size:20px;color:#0F2440}#tcOv .tc-sub{color:#666;font-size:13px;margin-bottom:10px}#tcOv .tc-t{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;font-weight:800;font-size:16px;padding:12px 14px;margin:0 0 8px;border:1px solid #C7963E;border-radius:12px;background:#f6f1e3;color:#0F2440;cursor:pointer}#tcOv .tc-t small{font-weight:600;color:#666}#tcOv .tc-c{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid #ddd;border-radius:10px;font-size:15px}#tcOv .tc-c.bad{border-color:#e0a3a3;background:#fdf2f2}#tcOv .tc-ok{color:#1a7a3c;font-weight:800}#tcOv .tc-no{color:#b02a2a;font-weight:800}#tcOv .tc-all{background:#e8f6ec;border:1px solid #9bd0ac;color:#1a7a3c;font-weight:800;border-radius:10px;padding:12px;text-align:center;margin-bottom:10px}#tcOv .tc-sum{font-weight:700;margin-bottom:10px}#tcOv .tc-b{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:#eee;color:#111;margin:6px 0 0 6px}#tcOv .tc-c.tc-go{cursor:pointer}#tcOv .tc-hint{display:block;margin-top:4px;font-size:12px;color:#8A6A20;font-weight:700}#tcOv .tc-tbw{overflow-x:auto;margin:8px 0}#tcOv table.tc-tb{width:100%;border-collapse:collapse;font-size:15px}#tcOv .tc-tb th{background:#eadfb9;padding:8px 6px;border:1px solid #cdbf8d;font-size:14px}#tcOv .tc-tb td{padding:8px 6px;border:1px solid #d9d2b8;text-align:center}#tcOv .tc-tb td.nm{text-align:right;font-weight:700;white-space:nowrap;cursor:pointer;text-decoration:underline dotted #8A6A20;text-underline-offset:4px}#tcOv .tc-tb td.ok{color:#1a7a3c;font-weight:800}#tcOv .tc-tb td.no{color:#b02a2a;font-weight:800}';
   document.head.appendChild(tcCss);
   function tcData(ymArg){
     const now = ymArg ? new Date(+ymArg.slice(0, 4), +ymArg.slice(5, 7) - 1, 1) : new Date(), ym = now.getFullYear() + '-' + p2(now.getMonth() + 1);
@@ -1438,23 +1438,56 @@ $('bkBtn').addEventListener('click', () => {
       box.querySelector('#tcBack').onclick = showList;
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
     }
+        function openStu(r, x, nm){
+      try{
+        const old = document.getElementById('tcStu'); if(old) old.remove();
+        const g = Number(r.grade), p = passOf(r), sr = isS(r);
+        const gtxt = isNaN(g) ? esc(r.grade) : ad(g);
+        const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
+        const label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
+        let dt = ''; try{ const d = dOf(r); if(d) dt = ad(d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4)); }catch(e){}
+        let det = ''; try{ det = (typeof detailHtml === 'function') ? detailHtml(r) : ''; }catch(e){ det = ''; }
+        if(!det) det = '<div style="text-align:center;color:#777;padding:14px 4px;font-weight:700">مفيش تفاصيل مسجلة للاختبار ده.</div>';
+        const ov = document.createElement('div'); ov.id = 'tcStu';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);overflow:auto;padding:12px;direction:rtl;font-family:LatinFix,Cairo,Tahoma,Arial,sans-serif';
+        ov.innerHTML = '<div style="background:#fff;color:#111;max-width:640px;margin:0 auto;border-radius:16px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.4)">' +
+          '<div style="font-size:20px;font-weight:800;color:#0F2440">' + esc(r.student) + '</div>' +
+          '<div style="color:#666;font-size:14px;margin:2px 0 8px">' + esc(x.name) + (dt ? ' — 🗓️ ' + esc(dt) : '') + '</div>' +
+          (nm ? '<div style="font-size:14px;font-weight:700;margin:0 0 8px;color:' + noteClr(nm) + '">' + noteTxt(nm) + '</div>' : '') +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px;font-weight:800;text-align:center">' +
+            '<div style="flex:1;min-width:70px;background:#F4EFDC;border-radius:10px;padding:6px 4px"><div style="font-size:12px;color:#8A6A20">الدرجة</div>' + gtxt + '</div>' +
+            '<div style="flex:1;min-width:70px;background:#F4EFDC;border-radius:10px;padding:6px 4px"><div style="font-size:12px;color:#8A6A20">عدد الأخطاء</div>' + ms + '</div>' +
+            '<div style="flex:1;min-width:70px;background:#F4EFDC;border-radius:10px;padding:6px 4px"><div style="font-size:12px;color:#8A6A20">الغياب</div>' + absTd(r) + '</div>' +
+            '<div style="flex:1;min-width:70px;border-radius:10px;padding:6px 4px;background:' + (p ? '#DDF0E3;color:#0F5132' : '#F6DCDA;color:#A3312B') + '"><div style="font-size:12px;opacity:.8">النتيجة</div>' + label + '</div>' +
+          '</div>' + det +
+          '<button type="button" id="tcStuX" style="display:block;width:100%;margin-top:14px;border:0;border-radius:12px;background:#0F2440;color:#F4EFDC;font:800 16px LatinFix,Cairo,Tahoma,Arial,sans-serif;padding:12px">إغلاق</button></div>';
+        document.body.appendChild(ov);
+        const shut = () => { try{ ov.remove(); }catch(e){} };
+        ov.querySelector('#tcStuX').onclick = shut;
+        ov.addEventListener('click', e => { if(e.target === ov) shut(); });
+      }catch(e){ console.error(e); }
+    }
         function showClass(n, ck){
       const x = D.T[n] && D.T[n][ck]; if(!x){ showTeacher(n); return; }
       cur = n;
       const rs = (x.ind ? Object.keys(x.studs).map(k => x.studs[k]) : x.rows).slice().sort((a, b) => String(a.student || '').localeCompare(String(b.student || ''), 'ar'));
+      let ab0 = null; try{ ab0 = absentMap([{name: x.name, rows: rs}], {br: String((rs[0] && rs[0].branch) || '').trim()})[x.name] || null; }catch(e){ ab0 = null; }
+      const noteOfR = r => { try{ return ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; }catch(e){ return null; } };
       const mx = rs.every(r => isS(r)) ? 10 : (rs.some(r => isS(r)) ? 0 : 100);
       const rowsH = rs.map((r, i) => {
         const g = Number(r.grade), p = passOf(r), label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
         const gr = isNaN(g) ? esc(r.grade) : (mx ? ad(g) : ad(isS(r) ? 10 : 100) + '/' + ad(g));
         const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
-        return '<tr><td style="width:36px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + '</td><td>' + ms + '</td><td>' + absTd(r) + '</td><td>' + gr + '</td><td class="' + (p ? 'ok' : 'no') + '">' + label + '</td></tr>';
+        return '<tr><td style="width:36px">' + ad(i + 1) + '</td><td class="nm" data-ri="' + i + '">' + esc(r.student) + (function(){ const m = noteOfR(r); return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + '</td><td>' + ms + '</td><td>' + absTd(r) + '</td><td>' + gr + '</td><td class="' + (p ? 'ok' : 'no') + '">' + label + '</td></tr>';
       }).join('');
       box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(x.name) + '</h2><div class="tc-sub">المحفظة: ' + esc(n) + ' — شهر ' + esc(D.month) + '</div>' +
         '<div class="tc-sum">' + kindBadge(x) + (x.subs.length && !x.ind ? ' <small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + '</div>' +
         (x.dates.length && !x.ind ? '<div class="tc-sub">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</div>' : '') +
         '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span></div>' +
+        '<div class="tc-sub" style="font-size:13px">👆 اضغطي على اسم أي طالب لتشوفي تفاصيل اختباره</div>' +
         '<div class="tc-tbw"><table class="tc-tb"><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
         '<button type="button" class="tc-b" id="tcBackT">↩ فصول ' + esc(n) + '</button><button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+      box.querySelectorAll('td.nm[data-ri]').forEach(td => { td.onclick = () => openStu(rs[+td.dataset.ri], x, noteOfR(rs[+td.dataset.ri])); });
       box.querySelector('#tcBackT').onclick = () => showTeacher(n);
       box.querySelector('#tcBack').onclick = showList;
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
@@ -1483,7 +1516,49 @@ function showMonths(){
     showList();
     document.body.appendChild(ov);
   }
+  /* ===== 📋 ملخص المحفظات: اكتبي اسم المحفظة وادوسي عليها يظهر كام فصل ناجح/راسب على سورة وعلى جزء ===== */
+  function openTeacherSum(){
+    const old = document.getElementById('tcOv'); if(old){ if(window.__tcCloser) window.__tcCloser(); else old.remove(); }
+    let D = tcData();
+    if(!Object.keys(D.T).length){ try{ const ms = []; results.filter(valid).forEach(r => { const m = dOf(r).slice(0, 7); if(/^\d{4}-\d{2}$/.test(m) && ms.indexOf(m) < 0) ms.push(m); }); ms.sort().reverse(); for(let q = 0; q < ms.length; q++){ const D2 = tcData(ms[q]); if(Object.keys(D2.T).length){ D = D2; break; } } }catch(e){} }
+    const names = Object.keys(D.T).sort((a, b) => a.localeCompare(b, 'ar'));
+    const ov = document.createElement('div'); ov.id = 'tcOv';
+    const box = document.createElement('div'); box.className = 'tc-box'; ov.appendChild(box);
+    const close = overlayBack(() => { ov.remove(); window.__tcCloser = null; }); window.__tcCloser = close;
+    let q = '';
+    const line = (ic, lb, p, f) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed #e3dcc3;font-weight:800;font-size:16px"><span>' + ic + ' ' + lb + '</span><span><span class="tc-ok">✅ ' + ad(p) + ' ناجح</span> · <span class="' + (f ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(f) + ' راسب</span></span></div>';
+    const card = n => {
+      const o = {sp: 0, sf: 0, jp: 0, jf: 0, isp: 0, isf: 0, ijp: 0, ijf: 0, hasInd: false}; let nc = 0;
+      Object.keys(D.T[n]).forEach(k => { const x = D.T[n][k];
+        if(x.ind){ o.hasInd = true; nc++; Object.keys(x.studs || {}).forEach(sk => { const r = x.studs[sk], sur = kindOf(r) === 's', ok = passOf(r); if(sur){ if(ok) o.isp++; else o.isf++; } else { if(ok) o.ijp++; else o.ijf++; } }); }
+        else { nc++; if(x.kind === 's'){ if(x.fail) o.sf++; else o.sp++; } else { if(x.fail) o.jf++; else o.jp++; } } });
+      return '<div style="border:1px solid #d9c98f;background:#fbf7ea;border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px;color:#0F2440">' + esc(n) + '</b><small style="color:#666;font-weight:700">' + ad(nc) + ' فصل</small></div>' +
+        line('📖', 'على سورة', o.sp, o.sf) + line('📚', 'على جزء', o.jp, o.jf) +
+        (o.hasInd ? '<div style="font-size:12.5px;color:#555;font-weight:700;margin-top:6px">🧍 الفصول الفردي بتتحسب بالطلاب:</div>' + line('📖', 'على سورة', o.isp, o.isf) + line('📚', 'على جزء', o.ijp, o.ijf) : '') + '</div>';
+    };
+    function showSearch(){
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>📋 ملخص المحفظات — شهر ' + esc(D.month) + '</h2><div class="tc-sub">اكتبي اسم المحفظة وادوسي عليها</div>' +
+        '<input type="text" id="tsQ" placeholder="🔎 اكتبي اسم المحفظة" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border:2px solid #C7963E;border-radius:12px;margin:0 0 10px;text-align:right">' +
+        '<div id="tsList"></div><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+      const inp = box.querySelector('#tsQ'), lst = box.querySelector('#tsList'); inp.value = q;
+      const draw = () => { q = inp.value; const nq = nrm(q), fl = names.filter(n => !nq || nrm(n).indexOf(nq) >= 0);
+        lst.innerHTML = fl.length ? fl.map((n, i) => '<button type="button" class="tc-t" data-i="' + i + '"><span>' + esc(n) + '</span><small>' + ad(Object.keys(D.T[n]).length) + ' فصل</small></button>').join('') : '<div style="text-align:center;padding:16px;color:#777">مفيش محفظة بالاسم ده.</div>';
+        lst.querySelectorAll('.tc-t').forEach(b => { b.onclick = () => showCard(fl[+b.dataset.i]); }); };
+      inp.oninput = draw; draw();
+      box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
+    }
+    function showCard(n){
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>📋 ملخص المحفظات — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصل راسب لو فيه طالب راسب</div>' + card(n) +
+        '<button type="button" class="tc-b" id="tsBack">↩ المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+      box.querySelector('#tsBack').onclick = showSearch;
+      box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
+    }
+    showSearch();
+    document.body.appendChild(ov);
+  }
   $('tcBtn').addEventListener('click', openTeachers);
+  $('tsBtn').addEventListener('click', openTeacherSum);
 
   /* ===== 📚 تقارير للشيخ: ملخص الأسبوع / التقرير الأسبوعي / تقرير شهري / تطور الطالب (من نتايج الاختبارات اللي وصلت) ===== */
   const trCss = document.createElement('style');
@@ -2193,7 +2268,7 @@ function drawCert(r){var c=document.createElement('canvas');c.width=1080;c.heigh
   var zoom = parseFloat(localStorage.getItem('sheikhZoomLevel')) || 1;
 
   function apply(){
-    document.body.style.zoom = zoom; if(!window.__tcFitOn){ window.__tcFitOn = 1; setInterval(function(){ try{ var ov = document.getElementById('tcOv'); if(!ov) return; ov.querySelectorAll('.tc-tbw').forEach(function(w){ var t = w.querySelector('table'); if(!t) return; t.style.zoom = '1'; var a = w.clientWidth, n = t.offsetWidth; if(n > a + 1) t.style.zoom = String(a / n); }); }catch(e){} }, 400); }
+    document.body.style.zoom = zoom; if(!window.__tcFitOn){ window.__tcFitOn = 1; setInterval(function(){ try{ var ov = document.getElementById('tcOv'); if(!ov) return; var big = (parseFloat(document.body.style.zoom) || 1) > 1.05; ov.querySelectorAll('.tc-tbw').forEach(function(w){ var t = w.querySelector('table'); if(!t) return; t.style.zoom = '1'; w.querySelectorAll('td.nm').forEach(function(c){ c.style.whiteSpace = big ? 'normal' : ''; }); if(big) return; var a = w.clientWidth, n = t.offsetWidth; if(n > a + 1) t.style.zoom = String(a / n); }); }catch(e){} }, 400); }
     localStorage.setItem('sheikhZoomLevel', zoom);
     label.textContent = Math.round(zoom * 100) + '%';
     /* بعد التكبير/التصغير: نخلّي التقارير المفتوحة تعيد ضبط عرضها على الشاشة عشان مفيش حاجة تتقص */
