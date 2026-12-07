@@ -1230,6 +1230,8 @@ $('bkBtn').addEventListener('click', () => {
     g('crDaySel').addEventListener('change', () => { if(g('crDaySel').value && g('crCls').value){ g('crCls').value = ''; if(g('crCls').__sync) g('crCls').__sync(); clsDay.textContent = ''; redraw(); } });
     // افتراضي: الأسبوع الحالي
     g('crWeekSel').value = ''; fillRange();
+    /* افتراضي: فصول النهارده بس (زرار «كل الأيام» بيرجّع كل الفترات) */
+    try{ g('crDay').value = todayS; g('crFrom').value = todayS; g('crTo').value = todayS; auto = false; g('crDaySel').value = [...g('crDaySel').options].some(o => o.value === todayS) ? todayS : ''; }catch(e){}
     redraw();
     window.__crRedraw = function(){
       const sel = g('crCls'); if(!sel) return;
