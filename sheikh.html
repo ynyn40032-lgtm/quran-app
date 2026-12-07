@@ -393,7 +393,7 @@ auth.onAuthStateChanged(u => {
   const _q = SHEIKH_EMAILS.indexOf(_em) !== -1 ? db.collection('classResults') : db.collection('classResults').where('ownerEmail', '==', _em);
   unsub = _q
     .onSnapshot(snap => {
-      const list = []; rosters = []; snap.forEach(d => { const x = d.data(); x.id = d.id; if(x.kind === 'roster'){ rosters.push(x); return; } if(HIDDEN_TEACHERS.indexOf(String(x.supervisorName || '').replace(/^\s*أ\s*[.\/]\s*/, '').replace(/\s+/g, ' ').trim()) >= 0) return; if(isTrialRes(x)) return; list.push(x); });
+      const list = []; rosters = []; snap.forEach(d => { const x = d.data(); x.id = d.id; if(x.kind === 'roster'){ rosters.push(x); return; } if(HIDDEN_TEACHERS.indexOf(String(x.supervisorName || '').replace(/^\s*أ\s*[.\/]\s*/, '').replace(/\s+/g, ' ').trim()) >= 0) return; if(isTrialRes(x)) return; if(String(x.student || '').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').indexOf('محمود حسام ابراهيم') >= 0 && String(x.className || '').indexOf('نورهان') >= 0) return; list.push(x); });
       results = dedupe(canonClasses(list));
       render();
       if(window.__tcRefresh) window.__tcRefresh();
