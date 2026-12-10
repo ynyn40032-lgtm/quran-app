@@ -1388,6 +1388,7 @@ $('bkBtn').addEventListener('click', () => {
         const cand = mb.length ? mb : rows, names = [];
         cand.forEach(i => { const n = canonT(i.t); if(n && !names.some(x => nrm(x) === nrm(n))) names.push(n); });
         if(names.length === 1) return names[0];
+        { const w = nrm(canonT(r.supervisorName)), hit = w ? names.find(n => nrm(n) === w) : null; if(hit) return hit; } /* الفصل مكتوب عند أكتر من محفظة في الجدول (زي لو اتنقل لمحفظة تانية): ناخد المحفظة المكتوبة على الاختبار لو هي واحدة منهم */
         return bestVote(r); /* نفس الاسم عند أكتر من محفظة ومعرفناش الفرع: أكتر اسم محفظة مكتوب على اختبارات الفصل ده */
       };
       const exact = TM.filter(i => nrm(i.c) === nrm(r.className)); /* «فصل خالد» غير «خالد» */
