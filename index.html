@@ -371,8 +371,7 @@ var SWD_NORM = function(x){ return String(x||'').replace(/[\u064B-\u0652\u0640]/
 function swKind(n){ var m = String(n||'').match(/\(([^)]*)\)/); var t = m ? m[1] : ''; return /سور/.test(t) ? 'surah' : (/جزء|جزأ|اجزاء|أجزاء/.test(t) ? 'juz' : ''); }
 function swBase(n){ return SWD_NORM(String(n||'').replace(/\([^)]*\)/g,'')); }
 function swLoose(s){ return SWD_NORM(s).replace(/[0-9\u0660-\u0669]/g,'').replace(/\s+/g,'').replace(/^ال/,''); }
-function swToks(n){ return String(n||'').split(/[،,\/+&\-–—]|\sو\s/).map(function(t){ return swLoose(t.replace(/^\s*و(?=\S{3,})/,'')); }).filter(function(t){ return t.length >= 2; }); }
-function swNameEqS(a, b){ if(!a || !b) return false; if(a === b || swLoose(a) === swLoose(b)) return true; var ta = swToks(a), tb = swToks(b); return ta.some(function(x){ return tb.some(function(y){ return x === y || (Math.min(x.length, y.length) >= 4 && (x.indexOf(y) !== -1 || y.indexOf(x) !== -1)); }); }); }
+function swNameEqS(a, b){ return !!a && !!b && (a === b || swLoose(a) === swLoose(b)); }
 function swNameEq(a, b){ if(!a || !b) return false; if(a === b) return true; var x = swLoose(a), y = swLoose(b); if(!x || !y) return false; return x === y || (Math.min(x.length, y.length) >= 4 && (x.indexOf(y) !== -1 || y.indexOf(x) !== -1)); }
 function swBrN(b){ return String(b||'').replace(/^\s*فرع\s+/,'').trim(); }
 function swBrOk(xb, cb){ return !xb || !cb || swBrN(xb) === swBrN(cb); }
@@ -418,7 +417,7 @@ function swLate(classes, todayKey, tm){
     if(last >= todayKey || last < swShift(todayKey, -30)) return;
     var pm = String(c.name||'').match(/\(([^)]*)\)/), pt = (c.test || '') + ' ' + (pm ? pm[1] : '');
     var kind = /سور/.test(pt) ? 'surah' : (/جزء|جزأ|اجزاء|أجزاء/.test(pt) ? 'juz' : ''), base = swBase(c.name), since = swShift(last, -6);
-    var done = tm.some(function(x){ return x.d >= since && swNameEqS(x.n, base) && swBrOk(x.b, c.branch) && (!kind || !x.k || x.k === kind); });
+    var done = tm.some(function(x){ return x.d >= since && swNameEqS(x.n, base) && swBrOk(x.b, c.branch) && (!kind || x.k === kind); });
     if(done || swDismissed(c, last)) return;
     var cp = {}; for(var k in c) cp[k] = c[k]; cp.late = last; cp.lateTo = swNextGroup(last, todayKey); out.push(cp);
   });
@@ -438,7 +437,7 @@ function swDiag(){
     if(last >= key || last < swShift(key, -30)) return;
     var base = swBase(c.name), since = swShift(last, -6);
     var pmD = String(c.name||'').match(/\(([^)]*)\)/), ptD = (c.test || '') + ' ' + (pmD ? pmD[1] : ''), kindD = /سور/.test(ptD) ? 'surah' : (/جزء|جزأ|اجزاء|أجزاء/.test(ptD) ? 'juz' : '');
-    var hit = tmD.filter(function(x){ return x.d >= since && swNameEqS(x.n, base) && swBrOk(x.b, c.branch) && (!kindD || !x.k || x.k === kindD); })[0];
+    var hit = tmD.filter(function(x){ return x.d >= since && swNameEqS(x.n, base) && swBrOk(x.b, c.branch) && (!kindD || x.k === kindD); })[0];
     var st = hit ? ('اتشال لأن فيه اختبار: ' + hit.d + ' | ' + hit.n + ' | ' + (hit.b || '')) : (swDismissed(c, last) ? 'اتشال بزرار ✓ اختبر' : 'المفروض يظهر متأجل');
     out.push(c.name + ' (' + last + ') ← ' + st);
   });
