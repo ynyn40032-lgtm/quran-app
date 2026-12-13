@@ -245,7 +245,7 @@ html.cr-zbig #clsRepOv .cr-acts button{flex:1 1 100% !important}
   <div id="pf" class="chips"></div>
   <div id="mchips" class="chips"></div>
   <div id="chips" class="chips"></div>
-  <div class="tools"><button id="crBtn" type="button" style="background:#0F2440;color:#F4EFDC;border-color:#0F2440">📊 تقرير إجمالي الفصول</button><button id="tcBtn" type="button">👩‍🏫 المحفظات</button><button id="tsBtn" type="button">📋 ملخص المحفظات</button><button id="trBtn" type="button">📚 التقارير</button><button id="ctBtn" type="button">🎓 الشهادات</button><button id="xlBtn" type="button">⬇ تصدير Excel</button><button id="bkBtn" type="button">💾 نسخة احتياطية</button></div>
+  <div class="tools"><button id="crBtn" type="button" style="background:#0F2440;color:#F4EFDC;border-color:#0F2440">📊 تقرير إجمالي الفصول</button><button id="tcBtn" type="button">👩‍🏫 المحفظين</button><button id="tsBtn" type="button">📋 ملخص المحفظين</button><button id="trBtn" type="button">📚 التقارير</button><button id="ctBtn" type="button">🎓 الشهادات</button><button id="xlBtn" type="button">⬇ تصدير Excel</button><button id="bkBtn" type="button">💾 نسخة احتياطية</button></div>
   <div id="sum" class="sum"></div>
   <div id="list"></div>
 </main>
@@ -791,6 +791,20 @@ $('bkBtn').addEventListener('click', () => {
   const wEq = (x, y, i, last) => x === y || (x.length >= 5 && y.length >= 5 && lev1(x, y)) || (i > 0 && x.length >= 3 && y.length >= 3 && lev1(x, y)) /* غلطة حرف في اسم الأب/الجد */ || (last && Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))) /* آخر كلمة مقطوعة */;
   const sameStu = (a, b) => { if(a === b) return true; const A = a.split(' '), B = b.split(' '), sh = A.length <= B.length ? A : B, lg = A.length <= B.length ? B : A; if(sh.length < 3) return false; for(let i = 0; i < sh.length; i++){ if(!wEq(sh[i], lg[i], i, i === sh.length - 1)) return false; } return true; };
   const clsKey = c => nrm(c).replace(/^فصل\s+/, '');
+  /* فصول المحفظة «شهد»: مفيش غياب بيظهر ليها في التقارير (من جدول المحفظات اللي بيبعته برنامج الاختبارات) */
+  const NO_ABS_T = ['شهد'];
+  function noAbsClass(className, branch){
+    try{
+      const k = clsKey(className), bk = x => nrm(String(x || '').replace(/^\s*فرع\s+/, '')), b = bk(branch);
+      let hit = false;
+      rosters.forEach(x => (Array.isArray(x.teachers) ? x.teachers : []).forEach(i => {
+        if(!i || !i.c || !i.t || clsKey(i.c) !== k) return;
+        if(b && i.b && bk(i.b) !== b) return;
+        const tn = nrm(i.t); if(NO_ABS_T.some(t => tn.indexOf(nrm(t)) >= 0)) hit = true;
+      }));
+      return hit;
+    }catch(e){ return false; }
+  }
   const dayW = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : (n >= 3 && n <= 10) ? ad(n) + ' أيام' : ad(n) + ' يوم';
   /* ملاحظة تحت/جنب اسم اللي اختبر بعد ما كان غايب/مؤجل/بعذر */
   const noteTxt = m => !m ? '' : (m.t === 'x' ? '📝 كان بعذر' : m.t === 'p' ? '⏳ كان مؤجل' : m.t === 'a' ? '⚠️ كان غايب يوم ' + (['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][new Date(m.d + 'T12:00:00').getDay()]) : '⚠️ كان غايب في يوم اختبار فصله') + ' (' + ad(m.d.slice(8) + '/' + m.d.slice(5, 7) + '/' + m.d.slice(0, 4)) + ')' + (m.n ? ' — عدد أيام الغياب: ' + ad(m.n) : '');
@@ -803,6 +817,7 @@ $('bkBtn').addEventListener('click', () => {
   /* 🆕 عدد مرات غياب الطالب عن الاختبارات (كل الفترات): من علامات «غياب» في كشف الفصل، من غير التأجيل/العذر/المنقطع/المنقول */
   function absCount(className, branch, student){
     try{
+      if(noAbsClass(className, branch)) return 0;
       const key = clsKey(className), k = nm2(student), bk = x => String(x || '').replace(/^\s*فرع\s+/, '').trim(), br = bk(branch);
       const days = new Set(), pd = new Set();
       rosters.forEach(x => {
@@ -955,7 +970,7 @@ $('bkBtn').addEventListener('click', () => {
       const __keyAll = clsKey(cn);
       const __testedEver = results.filter(valid).filter(r => clsKey(r.className) === __keyAll).map(r => nm2(r.student));
       const __activeTotal = roster.filter(n => { const k = nm2(n); const t = __testedEver.some(x => sameStu(k, x)); return t || (!mvOf(k).length && allM.some(m => sameStu(k, m.k))); }).length;
-      out[cn] = {absent, postponed, excused, dropped, moved, pending, pendList, total: hasR ? __activeTotal : 0 /* المنقول مش بيتحسب في عدد الفصل */, rosterNames: roster.slice(), daysOf, noteOf};
+      out[cn] = {absent: noAbsClass(cn, o.br) ? [] : absent, postponed, excused, dropped, moved, pending, pendList, total: hasR ? __activeTotal : 0 /* المنقول مش بيتحسب في عدد الفصل */, rosterNames: roster.slice(), daysOf, noteOf: noAbsClass(cn, o.br) ? (() => null) : noteOf};
     });
     return out;
   }
@@ -1463,7 +1478,7 @@ $('bkBtn').addEventListener('click', () => {
     const close = overlayBack(() => { ov.remove(); window.__tcRefresh = null; window.__tcCloser = null; }); window.__tcCloser = close;
     function showList(){
       cur = null;
-      box.innerHTML = TOPBTN('tcClose2') + '<h2>👩‍🏫 المحفظات — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصول اللي اختبرت الشهر ده</div>' +
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>👩‍🏫 المحفظين — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصول اللي اختبرت الشهر ده</div>' +
         '<button type="button" class="tc-b" id="tcMonths" style="display:block;width:100%;margin:0 0 10px;padding:12px;font-size:16px;background:#0F2440;color:#F4EFDC">📅 الاختبارات بترتيب الشهور</button>' +
         (names.length ? names.map((n, i) => { const cs = Object.keys(D.T[n]), nf = cs.filter(c => D.T[n][c].fail).length; return '<button type="button" class="tc-t" data-i="' + i + '"><span>' + esc(n) + '</span><small>' + ad(cs.length) + ' فصل' + (nf ? ' · ' + ad(nf) + ' راسب' : ' · كلها ناجحة') + '</small></button>'; }).join('') : '<div style="text-align:center;padding:20px;color:#777">مفيش فصول اختبرت الشهر ده لسه.</div>') +
         '<button type="button" class="tc-b" id="tcClose">إغلاق</button>';
@@ -1477,7 +1492,7 @@ $('bkBtn').addEventListener('click', () => {
       box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(n) + ' — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصول اللي اختبرت الشهر ده</div>' +
         (nf ? '<div class="tc-sum">عدد الفصول: ' + ad(cs.length) + ' — الراسب منها: ' + ad(nf) + '</div>' : '<div class="tc-all">✅ كل الفصول ناجحة (' + ad(cs.length) + ' فصل)</div>') +
         cs.map((c, ci) => { const x = D.T[n][c], sur = x.kind === 's'; return '<div class="tc-c tc-go' + (x.fail ? ' bad' : '') + '" data-ci="' + ci + '"><span><b>' + esc(x.name) + '</b>' + (x.ind ? '<span style="display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;background:#efe6ff;color:#5b3a9a;margin-inline-start:4px;">🧍 فردي</span>' : '') + ' ' + kindBadge(x) + (x.subs.length && !x.ind ? '<br><small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + (x.sups.some(v => nrm(v) !== nrm(x.tn)) ? '<br><small style="color:#b02a2a;font-weight:700">⚠️ المكتوب في «اسم المحفظ/ة» وقت الاختبار: ' + esc(x.sups.join('، ')) + '</small>' : '') + (x.dates.length && !x.ind ? '<br><small style="color:#555;font-weight:700">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</small>' : '') + (x.ind ? indList(x) : '') + '</span>' + ('<span style="text-align:center;font-weight:800;line-height:1.5"><span style="color:#555;font-size:13px">' + ad(x.pass + x.fail) + ' طالب/ة</span><br><span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span><br><span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span><span class="tc-hint">👆 اضغطي للأسماء</span></span>') + '</div>'; }).join('') +
-        '<button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+        '<button type="button" class="tc-b" id="tcBack">↩ كل المحفظين</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
       box.querySelectorAll('.tc-c.tc-go').forEach(el => { el.onclick = () => showClass(n, cs[+el.dataset.ci]); });
       box.querySelector('#tcBack').onclick = showList;
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
@@ -1530,7 +1545,7 @@ $('bkBtn').addEventListener('click', () => {
         '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span></div>' +
         '<div class="tc-sub" style="font-size:13px">👆 اضغطي على اسم أي طالب لتشوفي تفاصيل اختباره</div>' +
         '<div class="tc-tbw"><table class="tc-tb"><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
-        '<button type="button" class="tc-b" id="tcBackT">↩ فصول ' + esc(n) + '</button><button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+        '<button type="button" class="tc-b" id="tcBackT">↩ فصول ' + esc(n) + '</button><button type="button" class="tc-b" id="tcBack">↩ كل المحفظين</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
       box.querySelectorAll('td.nm[data-ri]').forEach(td => { td.onclick = () => openStu(rs[+td.dataset.ri], x, noteOfR(rs[+td.dataset.ri])); });
       box.querySelector('#tcBackT').onclick = () => showTeacher(n);
       box.querySelector('#tcBack').onclick = showList;
@@ -1550,7 +1565,7 @@ function showMonths(){
           const yh = (ix === 0 || yms[ix - 1].slice(0, 4) !== ym.slice(0, 4)) ? '<div style="text-align:center;font-weight:800;font-size:19px;color:#C79636;margin:18px 0 0;border-bottom:2px solid #C79636;padding-bottom:4px">📆 سنة ' + ad(ym.slice(0, 4)) + '</div>' : '';
           return yh + '<button type="button" class="tc-t tc-mo" data-ym="' + ym + '"' + (ym === nowYm ? ' id="tcCurM"' : '') + '><span>🗓️ ' + esc(M.month) + '</span><small>' + (ns.length ? ad(ns.length) + ' محفظة · ' + ad(ncls) + ' فصل' + (nfl ? ' · ' + ad(nfl) + ' راسب' : '') : 'مفيش اختبارات') + '</small></button>';
         }).join('') : '<div style="text-align:center;padding:20px;color:#777">مفيش اختبارات لسه.</div>') +
-        '<button type="button" class="tc-b" id="tcBack">↩ كل المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+        '<button type="button" class="tc-b" id="tcBack">↩ كل المحفظين</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
       box.querySelectorAll('.tc-mo').forEach(b => { b.onclick = () => { ymSel = b.dataset.ym; load(); showList(); }; });
       box.querySelector('#tcBack').onclick = () => { ymSel = null; load(); showList(); };
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
@@ -1560,7 +1575,7 @@ function showMonths(){
     showList();
     document.body.appendChild(ov);
   }
-  /* ===== 📋 ملخص المحفظات: اكتبي اسم المحفظة وادوسي عليها يظهر كام فصل ناجح/راسب على سورة وعلى جزء ===== */
+  /* ===== 📋 ملخص المحفظين: اكتبي اسم المحفظة وادوسي عليها يظهر كام فصل ناجح/راسب على سورة وعلى جزء ===== */
   function openTeacherSum(){
     const old = document.getElementById('tcOv'); if(old){ if(window.__tcCloser) window.__tcCloser(); else old.remove(); }
     let D = tcData();
@@ -1582,7 +1597,7 @@ function showMonths(){
         (o.hasInd ? '<div style="font-size:12.5px;color:#555;font-weight:700;margin-top:6px">🧍 الفصول الفردي بتتحسب بالطلاب:</div>' + line('📖', 'على سورة', o.isp, o.isf) + line('📚', 'على جزء', o.ijp, o.ijf) : '') + '</div>';
     };
     function showSearch(){
-      box.innerHTML = TOPBTN('tcClose2') + '<h2>📋 ملخص المحفظات — شهر ' + esc(D.month) + '</h2><div class="tc-sub">اكتبي اسم المحفظة وادوسي عليها</div>' +
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>📋 ملخص المحفظين — شهر ' + esc(D.month) + '</h2><div class="tc-sub">اكتبي اسم المحفظة وادوسي عليها</div>' +
         '<input type="text" id="tsQ" placeholder="🔎 اكتبي اسم المحفظة" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border:2px solid #C7963E;border-radius:12px;margin:0 0 10px;text-align:right">' +
         '<div id="tsList"></div><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
       const inp = box.querySelector('#tsQ'), lst = box.querySelector('#tsList'); inp.value = q;
@@ -1593,8 +1608,8 @@ function showMonths(){
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
     }
     function showCard(n){
-      box.innerHTML = TOPBTN('tcClose2') + '<h2>📋 ملخص المحفظات — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصل راسب لو فيه طالب راسب</div>' + card(n) +
-        '<button type="button" class="tc-b" id="tsBack">↩ المحفظات</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>📋 ملخص المحفظين — شهر ' + esc(D.month) + '</h2><div class="tc-sub">الفصل راسب لو فيه طالب راسب</div>' + card(n) +
+        '<button type="button" class="tc-b" id="tsBack">↩ المحفظين</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
       box.querySelector('#tsBack').onclick = showSearch;
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
     }
