@@ -802,6 +802,15 @@ $('bkBtn').addEventListener('click', () => {
         if(b && i.b && bk(i.b) !== b) return;
         const tn = nrm(i.t); if(NO_ABS_T.some(t => tn.indexOf(nrm(t)) >= 0)) hit = true;
       }));
+      /* وكمان: اسم المحفظ/ة المكتوب على اختبارات الفصل نفسه (هو اللي بيظهر في عنوان الفصل في التقرير) */
+      if(!hit){
+        results.forEach(r => {
+          if(hit || !r || clsKey(r.className) !== k) return;
+          if(b && r.branch && bk(r.branch) !== b) return;
+          const sn = nrm(String(r.supervisorName || ''));
+          if(NO_ABS_T.some(t => sn.indexOf(nrm(t)) >= 0)) hit = true;
+        });
+      }
       return hit;
     }catch(e){ return false; }
   }
