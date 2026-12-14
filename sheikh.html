@@ -346,6 +346,17 @@ function canonClasses(list){
   list.forEach(r => { const k = strip(r.className || ''); if(pref[k]) r.className = pref[k]; });
   return list;
 }
+/* إخفاء نتايج معينة من التقارير (إخفاء عرض بس — السجل نفسه بيفضل في قاعدة البيانات).
+   دلوقتي: اختبار «على سورة» لـ «يوسف محمد عبدالفتاح محمود» (الاسم من غير مسافة) في فصل المصطفى — نسخة مكررة. */
+const HIDE_RES = [{surah: true, cls: 'المصطفى', student: 'يوسف محمد عبدالفتاح محمود'}];
+function __hideRes(r){
+  try{
+    if(!r) return false;
+    const isSur = r.app === 'surah' || r.examKind === 'surah';
+    const st = String(r.student || '').replace(/\s+/g, ' ').trim();
+    return HIDE_RES.some(h => (!h.surah || isSur) && _ck(r.className || '') === nrm(h.cls) && st === h.student);
+  }catch(e){ return false; }
+}
 function dedupe(list){
   const m = new Map();
   list.forEach(r => {
@@ -402,7 +413,7 @@ auth.onAuthStateChanged(u => {
   unsub = _q
     .onSnapshot(snap => {
       const list = []; rosters = []; snap.forEach(d => { const x = d.data(); x.id = d.id; if(x.kind === 'roster'){ rosters.push(x); return; } if(HIDDEN_TEACHERS.indexOf(String(x.supervisorName || '').replace(/^\s*أ\s*[.\/]\s*/, '').replace(/\s+/g, ' ').trim()) >= 0) return; if(isTrialRes(x)) return; if(String(x.student || '').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').indexOf('محمود حسام ابراهيم') >= 0 && String(x.className || '').indexOf('نورهان') >= 0) return; list.push(x); });
-      results = dedupe(canonClasses(list));
+      results = dedupe(canonClasses(list)).filter(r => !__hideRes(r));
       render();
       if(window.__tcRefresh) window.__tcRefresh();
       try{ if(window.__trRefresh) window.__trRefresh(); }catch(e){} try{ if(window.__ctRefresh) window.__ctRefresh(); }catch(e){}
