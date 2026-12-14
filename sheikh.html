@@ -956,7 +956,12 @@ $('bkBtn').addEventListener('click', () => {
           if(!/^\d{4}-\d{2}-\d{2}$/.test(testD || '')) return null;
           const k = nm2(n), tt = myTests(n);
           let best = null;
-          allM.forEach(m => {
+          /* 🗓️ مجموعة أيام الفصل بتتحدد تلقائي من يوم الاختبار: (سبت/اثنين/أربعاء) أو (أحد/ثلاثاء/خميس) — والغياب بيتحسب من حصص المجموعة دي بس. فصول الموهوبين (فردي) مستثناة */
+          const __wd = d => new Date(d + 'T12:00:00').getDay();
+          const __grp = (() => { if(indOfClass(cn)) return null; const w = __wd(testD); return [6, 1, 3].indexOf(w) >= 0 ? [6, 1, 3] : [0, 2, 4].indexOf(w) >= 0 ? [0, 2, 4] : null; })();
+          const __snap = d => { if(!__grp || __grp.indexOf(__wd(d)) >= 0) return d; for(let i = 1; i <= 3; i++){ const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - i); if(__grp.indexOf(x.getDay()) >= 0) return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); } return d; };
+          const allN = allM.map(m => (m.t === 'a' && /^\d{4}-\d{2}-\d{2}$/.test(m.d)) ? Object.assign({}, m, {d: __snap(m.d), o: m.d}) : Object.assign({}, m, {o: m.d})); /* غياب مسجّل في يوم مش من أيام الفصل بيتنقل لآخر حصة قبله */
+          allN.forEach(m => {
             if(!/^\d{4}-\d{2}-\d{2}$/.test(m.d) || m.d >= testD || !sameStu(k, m.k)) return;
             if(gapD(m.d, testD) > 60) return;
             if(tt.some(t => t >= m.d && t < testD)) return; /* اختبر بعد الغياب ده بالفعل: الملاحظة تخص اختبار تاني */
@@ -975,10 +980,10 @@ $('bkBtn').addEventListener('click', () => {
           }
           if(best && (best.t === 'a' || best.t === 'i')){
             let n = 0; const seenD = {};
-            allM.forEach(m => {
+            allN.forEach(m => {
               if(m.t !== 'a' || !sameStu(k, m.k) || !/^\d{4}-\d{2}-\d{2}$/.test(m.d) || m.d >= testD || gapD(m.d, testD) > 60 || seenD[m.d] || m.d.slice(0, 7) !== testD.slice(0, 7)) return;
               if(tt.some(t => t >= m.d && t < testD)) return;
-              if(allM.some(q => q.t === 'p' && q.d === m.d && sameStu(k, q.k))) return;
+              if(allM.some(q => q.t === 'p' && (q.d === m.d || q.d === m.o) && sameStu(k, q.k))) return;
               seenD[m.d] = 1; n++;
             });
             best = Object.assign({}, best, {n: n || 1});
