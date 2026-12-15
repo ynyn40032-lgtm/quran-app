@@ -482,9 +482,10 @@ function detailHtml(r){
         Object.keys(by).forEach(t => { h += '<div>• <span class="fut">' + esc(NOTE_LABELS[t]) + '</span> ' + by[t].map(e => '<span class="wd">' + esc(e.word) + '</span> <span style="color:var(--muted);font-size:12px">(' + esc(e.surah) + (e.ayah ? ' آية ' + esc(AD(e.ayah)) : '') + ')</span>').join('، ') + '</div>'; }); }
       h += '</div>';
     } }
+  { const _nmq = r.questions.filter(q => q && q.notMemorized && q.surah); if(_nmq.length) h += '<div class="fu" style="border-color:#b02a2a"><b style="color:#8f1d1d">⚠️ مش حافظ: ' + _nmq.map(q => esc(q.surah)).join('، ') + '</b></div>'; }
   r.questions.forEach(q => {
     const items = String(q.words || '').split(/\s*،\s*/).filter(Boolean);
-    h += '<div class="qq"><b>' + esc(q.surah) + '</b>' + (q.ayahRange ? ' <span style="color:var(--muted)">(آيات ' + esc(q.ayahRange) + ')</span>' : '') + ' — ' + (q.mistakes ? 'أخطاء: <b>' + AD(q.mistakes) + '</b>' : '<span style="color:var(--ok)">بدون أخطاء ✨</span>');
+    h += '<div class="qq"><b>' + esc(q.surah) + '</b>' + (q.ayahRange ? ' <span style="color:var(--muted)">(آيات ' + esc(q.ayahRange) + ')</span>' : '') + ' — ' + (q.mistakes ? 'أخطاء: <b>' + AD(q.mistakes) + '</b>' : (q.notMemorized ? '' : '<span style="color:var(--ok)">بدون أخطاء ✨</span>')) + (q.notMemorized ? ' <span style="display:inline-block;background:#8f1d1d;color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;margin-inline-start:4px">🚫 مش حافظ السورة خالص</span>' : '');
     if(items.length){
       h += '<div class="er">' + items.map((it, k) => {
         const m = it.match(/^(.*?)\s*\((آية\s*[^)]*)\)\s*$/), t = (q.wordTypes || [])[k] || '', s = fixSaid((q.wordSaid || [])[k] || '');
@@ -1607,7 +1608,7 @@ $('bkBtn').addEventListener('click', () => {
         const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
         return '<tr><td style="width:36px">' + ad(i + 1) + '</td><td class="nm" data-ri="' + i + '">' + esc(r.student) + (function(){ const m = noteOfR(r); return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + exTag(r) + '</td><td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'ok' : 'no') + '">' + label + '</td></tr>';
       }).join('');
-      box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(x.name) + '</h2><div class="tc-sub">المحفظة: ' + esc(n) + ' — شهر ' + esc(D.month) + '</div>' +
+      box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(x.name) + '</h2><div class="tc-sub">المحفظ/ة: ' + esc(n) + ' — شهر ' + esc(D.month) + '</div>' +
         '<div class="tc-sum">' + kindBadge(x) + (x.subs.length && !x.ind ? ' <small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + '</div>' +
         (x.dates.length && !x.ind ? '<div class="tc-sub">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</div>' : '') +
         '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span>' + (x.excl ? ' — <span style="color:#5b3a9a;font-weight:800">🛡️ ' + ad(x.excl) + ' راسب غير محسوب (غياب)</span>' : '') + '</div>' +
@@ -1796,8 +1797,8 @@ function showMonths(){
     const t = HEADT('🧾 ملخص الأسبوع للشيخ', per); t.push('الفصول: ' + ad(nC) + ' • الطلاب: ' + ad(nS) + ' • الراسبون: ' + ad(nF));
     names.forEach(n => {
       const cs = T[n], bad = cs.reduce((x, c) => x + c.fails.length, 0);
-      h += '<div class="tr-t"><div class="tr-th' + (bad ? ' bad' : '') + '">👩‍🏫 المحفظة: ' + esc(n) + ' <span class="tr-sm">(' + ad(cs.length) + ' فصل)</span></div>';
-      t.push('', '━━━━━━━━━━', '👩‍🏫 المحفظة: ' + n);
+      h += '<div class="tr-t"><div class="tr-th' + (bad ? ' bad' : '') + '">👩‍🏫 المحفظ/ة: ' + esc(n) + ' <span class="tr-sm">(' + ad(cs.length) + ' فصل)</span></div>';
+      t.push('', '━━━━━━━━━━', '👩‍🏫 المحفظ/ة: ' + n);
       cs.forEach(c => {
         const badge = c.fails.length ? '⚠️ ' + ad(c.fails.length) + ' راسب من ' + ad(c.list.length) : '✅ كل الطلاب ناجحين';
         const sub = [c.br ? 'فرع ' + c.br : '', '🗓️ ' + Object.keys(c.dates).sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، '), ad(c.list.length) + ' طالب'].filter(Boolean).join(' • ');
@@ -1823,8 +1824,8 @@ function showMonths(){
     const t = HEADT('📅 التقرير الأسبوعي', per); t.push('المحفظات: ' + ad(names.length) + ' | الفصول: ' + ad(nC) + ' | الاختبارات: ' + ad(nT));
     names.forEach(n => {
       const cs = T[n].slice().sort((a, b) => (b.tests - a.tests) || AR_(a.name, b.name)), tt = cs.reduce((x, c) => x + c.tests, 0);
-      h += '<div class="tr-t"><div class="tr-th">👩‍🏫 المحفظة: ' + esc(n) + ' <span class="tr-sm">' + ad(cs.length) + ' فصل • ' + ad(tt) + ' اختبار</span></div>';
-      t.push('', '━━━━━━━━━━', '👩‍🏫 المحفظة: ' + n, 'فصولها: ' + ad(cs.length) + ' — إجمالي الاختبارات: ' + ad(tt));
+      h += '<div class="tr-t"><div class="tr-th">👩‍🏫 المحفظ/ة: ' + esc(n) + ' <span class="tr-sm">' + ad(cs.length) + ' فصل • ' + ad(tt) + ' اختبار</span></div>';
+      t.push('', '━━━━━━━━━━', '👩‍🏫 المحفظ/ة: ' + n, 'فصولها: ' + ad(cs.length) + ' — إجمالي الاختبارات: ' + ad(tt));
       cs.forEach((c, i) => {
         const av = avgOf([].concat.apply([], Object.keys(c.st).map(k => c.st[k])));
         const dl = Object.keys(c.dates).sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join(' • ');
@@ -1947,8 +1948,8 @@ function showMonths(){
     tl_.sort((a, b) => AR_(a.name, b.name));
     tl_.forEach(tc => {
       const cls = Object.keys(tc.C).map(k => tc.C[k]).filter(c => c.fails.length).sort((a, b) => AR_(a.name, b.name));
-      h += '<div class="tr-t"><div class="tr-f bad" style="text-align:center;font-size:15px;background:#F6EBD0;color:#7A1F18">أسماء الأولاد الذين لم يجتازوا الاختبار بعد</div><div class="tr-th" style="background:#0F2440;color:#fff">👩‍🏫 المحفظة: ' + esc(tc.name) + '</div>';
-      t.push('', '━━━━━━━━━━', '📌 أسماء الأولاد الذين لم يجتازوا الاختبار بعد', '👩‍🏫 المحفظة: ' + tc.name);
+      h += '<div class="tr-t"><div class="tr-f bad" style="text-align:center;font-size:15px;background:#F6EBD0;color:#7A1F18">أسماء الأولاد الذين لم يجتازوا الاختبار بعد</div><div class="tr-th" style="background:#0F2440;color:#fff">👩‍🏫 المحفظ/ة: ' + esc(tc.name) + '</div>';
+      t.push('', '━━━━━━━━━━', '📌 أسماء الأولاد الذين لم يجتازوا الاختبار بعد', '👩‍🏫 المحفظ/ة: ' + tc.name);
       cls.forEach(c => {
         const lbl = (sur ? '📖 السورة: ' : '📖 الجزء: ') + (c.subs.join('، ').replace(/^سورة\s+/, '') || '—');
         h += '<div class="tr-c" style="padding:0"><div style="background:#E8F0FA;padding:6px 12px;font-weight:800;font-size:13.5px;color:#0F2440">📘 الفصل: ' + esc(c.name) + ' • ' + esc(lbl) + ' <span class="tr-sm">(' + ad(c.fails.length) + ' راسب من ' + ad(c.all) + ')</span></div>';
