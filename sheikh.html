@@ -784,9 +784,11 @@ $('bkBtn').addEventListener('click', () => {
     if(o.from) list = list.filter(r => dOf(r) >= o.from);
     if(o.to) list = list.filter(r => dOf(r) <= o.to);
     if(o.latest) list = latestPerStudent(list);
-    const g = {};
-    list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', k = c + '\u0001' + kindOf(r); (g[k] = g[k] || {name: c, rows: []}).rows.push(r); });
-    return Object.keys(g).sort((a, b) => g[a].name.localeCompare(g[b].name, 'ar') || (a < b ? -1 : a > b ? 1 : 0)).map(k => ({name: g[k].name, rows: g[k].rows.sort((a, b) => String(a.student).localeCompare(String(b.student), 'ar') || (a.ts || 0) - (b.ts || 0))}));
+    const g = {}, __bs = {};
+    list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', b = String(r.branch || '').trim(); if(b) (__bs[c] = __bs[c] || new Set()).add(b); });
+    /* 🏫 نفس اسم الفصل في فرعين مختلفين = فصلين منفصلين: كل فرع في قسم لوحده (طلابه وغيابه ومنقطعينه من فرعه بس) */
+    list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', b = String(r.branch || '').trim(), multi = !!(b && __bs[c] && __bs[c].size > 1), k = c + '\u0001' + kindOf(r) + (multi ? '\u0001' + b : ''); (g[k] = g[k] || {name: c, rows: [], br: multi ? b : ((__bs[c] && __bs[c].size === 1) ? Array.from(__bs[c])[0] : ''), key: multi ? c + '\u0002' + b : c, multiBr: !!(__bs[c] && __bs[c].size > 1)}).rows.push(r); });
+    return Object.keys(g).sort((a, b) => g[a].name.localeCompare(g[b].name, 'ar') || (a < b ? -1 : a > b ? 1 : 0)).map(k => ({name: g[k].name, br: g[k].br, key: g[k].key, multiBr: g[k].multiBr, rows: g[k].rows.sort((a, b) => String(a.student).localeCompare(String(b.student), 'ar') || (a.ts || 0) - (b.ts || 0))}));
   }
   function subject(r){
     if(isS(r)){ const s = []; (Array.isArray(r.questions) ? r.questions : []).forEach(q => { if(q && q.surah && s.indexOf(q.surah) < 0) s.push(q.surah); }); return s.length ? 'سورة ' + s.join('، ') : ''; }
@@ -829,6 +831,18 @@ $('bkBtn').addEventListener('click', () => {
   /* ملاحظة تحت/جنب اسم اللي اختبر بعد ما كان غايب/مؤجل/بعذر */
   const noteTxt = m => !m ? '' : (m.t === 'x' ? '📝 كان بعذر' : m.t === 'p' ? '⏳ كان مؤجل' : m.t === 'a' ? '⚠️ كان غايب يوم ' + (['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][new Date(m.d + 'T12:00:00').getDay()]) : '⚠️ كان غايب في يوم اختبار فصله') + ' (' + ad(m.d.slice(8) + '/' + m.d.slice(5, 7) + '/' + m.d.slice(0, 4)) + ')' + (m.n ? ' — عدد أيام الغياب: ' + ad(m.n) : '');
   const noteClr = m => m && m.t === 'x' ? '#1d4a73' : m && m.t === 'p' ? '#8A6A20' : '#8A1F1F';
+  /* 🛡️ طالب رسب وكان غايب حصتين فأكتر قبل حصة اختباره: يفضل ظاهر راسب، بس مش بيتحسب على المحفظة (ولا في راسبين الفصل). فصول الفردي مستثناة */
+  let __exRes = null, __exC = {};
+  const teacherExcl = r => { try{
+    if(!r || passOf(r) || indOfClass(r.className)) return false;
+    if(__exRes !== results){ __exRes = results; __exC = {}; }
+    const br = String(brOf(r) || '').trim(), key = clsKey(r.className) + '|' + br;
+    let ab = __exC[key];
+    if(ab === undefined){ let mp = absentMap([{name: r.className, rows: [r]}], {br: br}); if(!mp[r.className]) mp = absentMap([{name: r.className, rows: [r]}], {}); ab = __exC[key] = mp[r.className] || null; }
+    const m = ab && ab.noteOf ? ab.noteOf(r.student, dOf(r)) : null;
+    return !!(m && (m.t === 'a' || m.t === 'i') && m.n >= 3);
+  }catch(e){ return false; } };
+  const exTag = r => teacherExcl(r) ? '<div style="font-size:13px;font-weight:700;color:#5b3a9a;white-space:normal">🛡️ راسب — غير محسوب على المحفظة بسبب غيابه</div>' : '';
   /* عذر / منقطع: بيجوا من برنامج الاختبارات ويظهروا جنب الغايبين والمؤجلين */
   const exNames = list => list.map((x, k) => ad(k + 1) + '. ' + esc(x.name) + (x.note ? ' <small>(' + esc(x.note) + ')</small>' : '')).join(' &nbsp;•&nbsp; ');
   const extraHead = ab => ab ? (ab.excused.length ? ' — عذر: ' + ad(ab.excused.length) : '') + (ab.dropped.length ? ' — منقطع: ' + ad(ab.dropped.length) : '') + (ab.moved.length ? ' — منقول: ' + ad(ab.moved.length) : '') : '';
@@ -869,10 +883,12 @@ $('bkBtn').addEventListener('click', () => {
   }
   const ratingTd = r => { const m = ratingOf(r); return '<td style="white-space:nowrap;padding:8px 4px">' + (!m ? '-' : m.t === 'h' ? '<span class="cr-ok">حافظ</span>' : '<span class="cr-no">غير حافظ</span><div style="font-size:13px;font-weight:700;color:#8A1F1F">' + sesW(m.n) + '</div>') + '</td>'; };
   function absentMap(gs, o){
-    const out = {}, names = [...new Set(gs.map(g => g.name))];
+    const out = {}, __gk = g => g.key || g.name, __sk = new Set(), __groups = gs.filter(g => { const k = __gk(g); if(__sk.has(k)) return false; __sk.add(k); return true; });
     const inR = d => (!o.from || d >= o.from) && (!o.to || d <= o.to);
-    names.forEach(cn => {
-      const ros = rosters.filter(x => clsKey(x.className) === clsKey(cn) && (!o.br || !x.branch || String(x.branch).trim() === o.br));
+    __groups.forEach(__g => {
+      const cn = __g.name, o = __g.br ? Object.assign({}, arguments[1], {br: __g.br}) : arguments[1];
+      const __bk = x => nrm(String(x || '').replace(/^\s*فرع\s+/, '')), __bOk = r => !o.br || !String(r.branch || '').trim() || __bk(r.branch) === __bk(o.br); /* نتايج الفرع ده بس (أو اللي من غير فرع) */
+      const ros = rosters.filter(x => clsKey(x.className) === clsKey(cn) && (!o.br || !String(x.branch || '').trim() || __bk(x.branch) === __bk(o.br)));
       if(!ros.length) return;
       const roster = [], abs = {}, nt = {}, po = {}, ex = {}, dr = {}, mv = {}, mvNote = {}, disp = {}, allM = []; /* allM: كل علامات (غياب/تأجيل/عذر) بتواريخها من غير فلتر الفترة — لملاحظة «كان غايب» جنب اسم اللي اختبر بعدها */
       ros.forEach(x => {
@@ -895,7 +911,7 @@ $('bkBtn').addEventListener('click', () => {
       /* 🆕 غياب بعد يوم التقرير: الطالب اللي ماختبرش وغيابه متسجّل بعد تاريخ الفترة (أو خارجها) في نفس دورة الفصل يفضل يظهر غايب عند فصله */
       const cycStart = (() => { try{
         const key = clsKey(cn), end = o.to || '9999-99-99';
-        const ds = [...new Set(results.filter(valid).filter(r => clsKey(r.className) === key && dOf(r) <= end).map(dOf))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+        const ds = [...new Set(results.filter(valid).filter(__bOk).filter(r => clsKey(r.className) === key && dOf(r) <= end).map(dOf))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
         if(!ds.length) return '';
         const gp = (x, y) => Math.round((new Date(y + 'T12:00:00') - new Date(x + 'T12:00:00')) / 86400000);
         let st = ds[ds.length - 1];
@@ -903,12 +919,12 @@ $('bkBtn').addEventListener('click', () => {
         return st;
       }catch(e){ return ''; } })();
       const daysOf2 = n => { const base = daysOf(n); if(base || !cycStart) return base; const k = nm2(n), pd = poOf(k), seen = new Set(); allM.forEach(m => { if(m.t === 'a' && sameStu(k, m.k) && m.d >= cycStart && pd.indexOf(m.d) < 0) seen.add(m.d); }); return seen.size; };
-      const tested = []; gs.filter(g => g.name === cn).forEach(g => g.rows.forEach(r => { const k = nm2(r.student); if(k && tested.indexOf(k) < 0) tested.push(k); }));
+      const tested = []; gs.filter(g => __gk(g) === __gk(__g)).forEach(g => g.rows.forEach(r => { const k = nm2(r.student); if(k && tested.indexOf(k) < 0) tested.push(k); }));
       /* 🔁 لو الفصل اختبر في حصة فاتت وفضل ناس مااختبروش: اللي اختبر في نفس الدورة مش غايب (حتى لو التقرير ليوم واحد) */
       const cycNames = (() => {
         try{
           const key = clsKey(cn), end = o.to || '9999-99-99';
-          const rowsC = results.filter(valid).filter(r => clsKey(r.className) === key && dOf(r) <= end);
+          const rowsC = results.filter(valid).filter(__bOk).filter(r => clsKey(r.className) === key && dOf(r) <= end);
           if(!rowsC.length || !roster.length) return [];
           const dates = [...new Set(rowsC.map(dOf))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
           const gap = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
@@ -924,7 +940,7 @@ $('bkBtn').addEventListener('click', () => {
       })();
       let pending = 0, silent = 0; const pendList = []; /* لسه مااختبروش ومتعلّمش عليهم */
       const used = {}, absent = [], postponed = [], excused = [], dropped = [], moved = [];
-      const __clsRes = results.filter(valid).filter(r => clsKey(r.className) === clsKey(cn)); /* اختبارات الفصل ده كلها */
+      const __clsRes = results.filter(valid).filter(__bOk).filter(r => clsKey(r.className) === clsKey(cn)); /* اختبارات الفصل ده كلها */
       roster.forEach(n => {
         const k = nm2(n); let hit = -1;
         for(let i = 0; i < tested.length; i++){ if(!used[i] && sameStu(k, tested[i])){ hit = i; break; } }
@@ -950,7 +966,7 @@ $('bkBtn').addEventListener('click', () => {
       });
       /* 📌 ملاحظة للطالب اللي اتأخر واختبر بعدها: آخر غياب/تأجيل/عذر قبل تاريخ اختباره (من غير ما يكون اختبر بينهم)، وفي حدود أسبوعين */
       const gapD = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
-      const myTests = n => { const k = nm2(n), key = clsKey(cn); return results.filter(valid).filter(r => clsKey(r.className) === key && sameStu(nm2(r.student), k)).map(dOf).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)); };
+      const myTests = n => { const k = nm2(n), key = clsKey(cn); return results.filter(valid).filter(__bOk).filter(r => clsKey(r.className) === key && sameStu(nm2(r.student), k)).map(dOf).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)); };
       const noteOf = (n, testD) => {
         try{
           if(!/^\d{4}-\d{2}-\d{2}$/.test(testD || '')) return null;
@@ -958,9 +974,21 @@ $('bkBtn').addEventListener('click', () => {
           let best = null;
           /* 🗓️ مجموعة أيام الفصل بتتحدد تلقائي من يوم الاختبار: (سبت/اثنين/أربعاء) أو (أحد/ثلاثاء/خميس) — والغياب بيتحسب من حصص المجموعة دي بس. فصول الموهوبين (فردي) مستثناة */
           const __wd = d => new Date(d + 'T12:00:00').getDay();
-          const __grp = (() => { if(indOfClass(cn)) return null; const w = __wd(testD); return [6, 1, 3].indexOf(w) >= 0 ? [6, 1, 3] : [0, 2, 4].indexOf(w) >= 0 ? [0, 2, 4] : null; })();
+          const __grp = (() => { if(/موهوب/.test(String(cn || ''))) return null; const w = __wd(testD); return [6, 1, 3].indexOf(w) >= 0 ? [6, 1, 3] : [0, 2, 4].indexOf(w) >= 0 ? [0, 2, 4] : null; })();
           const __snap = d => { if(!__grp || __grp.indexOf(__wd(d)) >= 0) return d; for(let i = 1; i <= 3; i++){ const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - i); if(__grp.indexOf(x.getDay()) >= 0) return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); } return d; };
-          const allN = allM.map(m => (m.t === 'a' && /^\d{4}-\d{2}-\d{2}$/.test(m.d)) ? Object.assign({}, m, {d: __snap(m.d), o: m.d}) : Object.assign({}, m, {o: m.d})); /* غياب مسجّل في يوم مش من أيام الفصل بيتنقل لآخر حصة قبله */
+          /* غياب مسجّل في يوم مش من أيام الفصل بيتنقل لآخر حصة فاضية قبله (من غير ما يتدمج مع غياب تاني، فالعدد يفضل زي ما اتسجل) */
+    const __fmt = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    const __isA = m => m.t === 'a' && /^\d{4}-\d{2}-\d{2}$/.test(m.d);
+    const __used = {}, __moved = new Map();
+    if(__grp){
+      allM.forEach(m => { if(__isA(m) && __grp.indexOf(__wd(m.d)) >= 0) (__used[m.k] = __used[m.k] || {})[m.d] = 1; });
+      allM.filter(m => __isA(m) && __grp.indexOf(__wd(m.d)) < 0).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).forEach(m => {
+        const u = (__used[m.k] = __used[m.k] || {}); let x = new Date(m.d + 'T12:00:00'), got = m.d;
+        for(let i = 0; i < 45; i++){ const iso = __fmt(x); if(__grp.indexOf(x.getDay()) >= 0 && !u[iso]){ u[iso] = 1; got = iso; break; } x.setDate(x.getDate() - 1); }
+        __moved.set(m, got);
+      });
+    }
+    const allN = allM.map(m => __moved.has(m) ? Object.assign({}, m, {d: __moved.get(m), o: m.d}) : Object.assign({}, m, {o: m.d}));
           allN.forEach(m => {
             if(!/^\d{4}-\d{2}-\d{2}$/.test(m.d) || m.d >= testD || !sameStu(k, m.k)) return;
             if(gapD(m.d, testD) > 60) return;
@@ -970,7 +998,10 @@ $('bkBtn').addEventListener('click', () => {
           if(!best && !indOfClass(cn)){
             /* مفيش علامة غياب: لو الفصل اختبر قبل كده في يوم أكبر (حصته الأساسية) والطالب ده ماكانش فيهم واختبر بعدها → كان غايب يوم اختبار فصله */
             const key = clsKey(cn), cnt = {};
-            results.filter(valid).filter(r => clsKey(r.className) === key).forEach(r => { const dd = dOf(r), kk = nm2(r.student); if(!/^\d{4}-\d{2}-\d{2}$/.test(dd) || !kk) return; const o2 = cnt[dd] = cnt[dd] || []; if(!o2.some(x => sameStu(x, kk))) o2.push(kk); });
+            /* 🎯 المقارنة بس بين اختبارات نفس الامتحان (نفس السورة/الجزء): اختبار تاني للفصل في يوم قبل كده مش معناه إن الطالب كان غايب */
+            const __sig = r => { try{ return isS(r) ? 's:' + (Array.isArray(r.questions) ? r.questions.map(q => q && q.surah).filter(Boolean).sort().join(',') : '') : 'j:' + String(subject(r) || ''); }catch(e){ return ''; } };
+            const __me = results.filter(valid).filter(__bOk).find(r => clsKey(r.className) === key && dOf(r) === testD && sameStu(nm2(r.student), k)), __ms = __me ? __sig(__me) : null;
+            results.filter(valid).filter(__bOk).filter(r => clsKey(r.className) === key).forEach(r => { if(__ms && __sig(r) !== __ms) return; const dd = dOf(r), kk = nm2(r.student); if(!/^\d{4}-\d{2}-\d{2}$/.test(dd) || !kk) return; const o2 = cnt[dd] = cnt[dd] || []; if(!o2.some(x => sameStu(x, kk))) o2.push(kk); });
             const nD = (cnt[testD] || []).length;
             Object.keys(cnt).sort().forEach(dd => {
               if(dd >= testD || cnt[dd].length < 2 || cnt[dd].length <= nD || gapD(dd, testD) > 14) return;
@@ -993,9 +1024,9 @@ $('bkBtn').addEventListener('click', () => {
       };
       /* عدد طلاب الفصل: الطلاب الفعليين بس (اللي اختبر أو ليه حالة في أي يوم)، فيطلع نفس الرقم في كل أيام الفصل. اللي مالوش أي اختبار ولا حالة ولا منقول مابيتحسبش */
       const __keyAll = clsKey(cn);
-      const __testedEver = results.filter(valid).filter(r => clsKey(r.className) === __keyAll).map(r => nm2(r.student));
+      const __testedEver = results.filter(valid).filter(__bOk).filter(r => clsKey(r.className) === __keyAll).map(r => nm2(r.student));
       const __activeTotal = roster.filter(n => { const k = nm2(n); const t = __testedEver.some(x => sameStu(k, x)); return t || (!mvOf(k).length && allM.some(m => sameStu(k, m.k))); }).length;
-      out[cn] = {absent: noAbsClass(cn, o.br) ? [] : absent, postponed, excused, dropped, moved, pending, pendList, total: hasR ? __activeTotal : 0 /* المنقول مش بيتحسب في عدد الفصل */, rosterNames: roster.slice(), daysOf, noteOf: noAbsClass(cn, o.br) ? (() => null) : noteOf};
+      out[__gk(__g)] = {absent: noAbsClass(cn, o.br) ? [] : absent, postponed, excused, dropped, moved, pending, pendList, total: hasR ? __activeTotal : 0 /* المنقول مش بيتحسب في عدد الفصل */, rosterNames: roster.slice(), daysOf, noteOf: noAbsClass(cn, o.br) ? (() => null) : noteOf};
     });
     return out;
   }
@@ -1011,12 +1042,14 @@ $('bkBtn').addEventListener('click', () => {
   /* 🆕 فصول متعلّم فيها غياب/تأجيل/عذر لكن مفيهاش اختبار في الفترة دي: كانت بتختفي من التقرير خالص */
   function extraAbs(gs, o){
     try{
-      const have = new Set(gs.map(g => clsKey(g.name))), names = {};
-      rosters.forEach(x => { const c = String(x.className || '').trim(); if(!c) return; if(o.cls && clsKey(c) !== clsKey(o.cls)) return; if(!have.has(clsKey(c))) names[clsKey(c)] = c; });
-      const fake = Object.keys(names).map(k => ({name: names[k], rows: []}));
+      const bkx = x => nrm(String(x || '').replace(/^\s*فرع\s+/, '')), haveCls = new Set(), haveCB = new Set(), names = {}, brs = {};
+      gs.forEach(g => { if(g.br) haveCB.add(clsKey(g.name) + '|' + bkx(g.br)); else haveCls.add(clsKey(g.name)); });
+      rosters.forEach(x => { const c = String(x.className || '').trim(); if(!c) return; if(o.cls && clsKey(c) !== clsKey(o.cls)) return; const ck = clsKey(c), b = String(x.branch || '').trim(); if(haveCls.has(ck)) return; if(b && o.br && bkx(b) !== bkx(o.br)) return; if(b) (brs[ck] = brs[ck] || {})[bkx(b)] = b; names[ck] = c; });
+      /* 🏫 نفس اسم الفصل في فرعين = فصلين منفصلين (كل فرع بكشفه) */
+      const fake = []; Object.keys(names).forEach(k => { const bs = brs[k] ? Object.keys(brs[k]) : []; if(bs.length > 1){ bs.forEach(bk0 => { if(!haveCB.has(k + '|' + bk0)) fake.push({name: names[k], rows: [], br: brs[k][bk0], key: names[k] + '\u0002' + brs[k][bk0], multiBr: true}); }); } else if(bs.length === 1){ if(!haveCB.has(k + '|' + bs[0])) fake.push({name: names[k], rows: [], br: brs[k][bs[0]], key: names[k] + '\u0002' + brs[k][bs[0]]}); } else fake.push({name: names[k], rows: []}); });
       if(!fake.length) return [];
       const AB = absentMap(fake, o);
-      return fake.map(g => ({name: g.name, ab: AB[g.name]})).filter(x => x.ab && (x.ab.absent.length || x.ab.postponed.length || x.ab.excused.length || x.ab.dropped.length || x.ab.moved.length));
+      return fake.map(g => ({name: g.name, br: g.br, multiBr: g.multiBr, ab: AB[g.key || g.name]})).filter(x => x.ab && (x.ab.absent.length || x.ab.postponed.length || x.ab.excused.length || x.ab.dropped.length || x.ab.moved.length));
     }catch(e){ return []; }
   }
   function bodyHtml(o){
@@ -1027,32 +1060,32 @@ $('bkBtn').addEventListener('click', () => {
     if(!gs.length && !EX.length) return h;
     const AB = absentMap(gs, o), abShown = {};
     gs.forEach((g, gi) => {
-      let pass = 0, fail = 0;
-      const ab = (AB[g.name] && !abShown[g.name]) ? (abShown[g.name] = AB[g.name]) : null, ab0 = AB[g.name];
+      let pass = 0, fail = 0, exN = 0;
+      const ab = (AB[g.key || g.name] && !abShown[g.key || g.name]) ? (abShown[g.key || g.name] = AB[g.key || g.name]) : null, ab0 = AB[g.key || g.name];
       const mx = g.rows.every(r => isS(r)) ? 10 : (g.rows.some(r => isS(r)) ? 0 : 100); /* الدرجة من كام: بتتكتب مرة واحدة تحت عنوان «الدرجة» */
       const showRt = g.rows.some(r => ratingOf(r));
       const rows = g.rows.map((r, i) => {
-        const n = Number(r.grade), p = passOf(r); if(p) pass++; else fail++;
+        const n = Number(r.grade), p = passOf(r); if(p) pass++; else if(teacherExcl(r)) exN++; else fail++;
         const label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
         const gr = isNaN(n) ? esc(r.grade) : (mx ? ad(n) : ad(isS(r) ? 10 : 100) + '/' + ad(n));
         const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
-        return '<tr><td style="width:44px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + '</td>' + (showRt ? ratingTd(r) : '') + '<td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'cr-ok' : 'cr-no') + '">' + label + '</td></tr>';
+        return '<tr><td style="width:44px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + exTag(r) + '</td>' + (showRt ? ratingTd(r) : '') + '<td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'cr-ok' : 'cr-no') + '">' + label + '</td></tr>';
       }).join('');
       const sv = [], sj = [], ss = [];
       g.rows.forEach(r => { const v = String(r.supervisorName || '').trim(); if(v && sv.indexOf(v) < 0) sv.push(v); if(!isS(r)){ const t = subject(r); if(t && sj.indexOf(t) < 0) sj.push(t); } else { (Array.isArray(r.questions) ? r.questions : []).forEach(q => { if(q && q.surah && ss.indexOf(q.surah) < 0) ss.push(q.surah); }); } });
-      h += '<div class="cr-sec' + (o.pages && gi < gs.length - 1 ? ' pg' : '') + '"><h3>الفصل: ' + esc(g.name) +
+      h += '<div class="cr-sec' + (o.pages && gi < gs.length - 1 ? ' pg' : '') + '"><h3>الفصل: ' + esc(g.name) + (g.multiBr && g.br ? ' <span style="color:#1d4f8a">(' + esc(/^\s*فرع/.test(g.br) ? g.br : 'فرع ' + g.br) + ')</span>' : '') +
         (function(){ const pf = (g.rows.map(r => r.postponedFrom).filter(Boolean).sort()[0]) || ''; if(!/^\d{4}-\d{2}-\d{2}$/.test(pf)) return ''; const p = pf.split('-'), W = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], dt = new Date(+p[0], +p[1]-1, +p[2]); const fr = g.rows.filter(r => r.postponedFrom)[0], td = String((fr && fr.date) || '').slice(0, 10); let ext = ''; if(/^\d{4}-\d{2}-\d{2}$/.test(td)){ const q = td.split('-'), t2 = new Date(+q[0], +q[1]-1, +q[2]), days = Math.round((t2 - dt) / 86400000); if(days > 0){ const GR = [[6,1,3],[0,2,4]]; const grp = GR.filter(a => a.indexOf(dt.getDay()) !== -1)[0] || []; let ses = 0; for(let i = 1; i <= days; i++){ const x = new Date(+p[0], +p[1]-1, +p[2] + i); if(grp.indexOf(x.getDay()) !== -1) ses++; } ext = ' ← اختبر ' + W[t2.getDay()] + ' ' + ad(+q[2]) + '/' + ad(+q[1]) + (ses ? ' (اتأجل ' + (ses === 1 ? 'حصة واحدة' : ses === 2 ? 'حصتين' : ad(ses) + ' حصص') + ')' : ''); } } return ' <span style="color:#A3312B">— ⏳ كان متأجل من ' + W[dt.getDay()] + ' ' + ad(+p[2]) + '/' + ad(+p[1]) + ext + '</span>'; })() +
         (indOfClass(g.name) ? ' <span style="color:#5b3a9a">— فردي</span>' : '') +
         ' <span style="color:#8A6A20">— المحفظ/ة: ' + (sv.length ? esc(sv.join('، ').replace(/^\s*أ\s*[.\/]\s*/, '')) : 'غير محددة') + '</span>' +
         (sj.length ? ' <span style="color:#1d4f8a">— ' + esc(sj.join('، ')) + '</span>' : '') +
         (ss.length ? ' <span style="color:#1d4f8a">— السورة: ' + esc(ss.join('، ')) + '</span>' : '') +
-        ' <small>(' + (ab0 && ab0.total ? 'عدد طلاب الفصل: ' + ad(ab0.total + [...new Set(g.rows.map(r => nm2(r.student)))].filter(k => !(ab0.rosterNames || []).some(m => sameStu(nm2(m), k))).length) + ' — اختبر: ' + ad(new Set(g.rows.map(r => nm2(r.student))).size) : 'عدد الطلاب: ' + ad(g.rows.length)) + ' — ناجح: ' + ad(pass) + ' — راسب: ' + ad(fail) + (ab && ab.absent.length ? ' — <span style="color:#8A1F1F">غايب: ' + ad(ab.absent.length) + '</span>' : '') + (ab && ab.postponed.length ? ' — <span style="color:#8A6A20">مؤجل: ' + ad(ab.postponed.length) + '</span>' : '') + extraHead(ab) + ')</small></h3>' +
+        ' <small>(' + (ab0 && ab0.total ? 'عدد طلاب الفصل: ' + ad(ab0.total + [...new Set(g.rows.map(r => nm2(r.student)))].filter(k => !(ab0.rosterNames || []).some(m => sameStu(nm2(m), k))).length) + ' — اختبر: ' + ad(new Set(g.rows.map(r => nm2(r.student))).size) : 'عدد الطلاب: ' + ad(g.rows.length)) + ' — ناجح: ' + ad(pass) + ' — راسب: ' + ad(fail) + (exN ? ' <span style="color:#5b3a9a">(+' + ad(exN) + ' راسب غير محسوب على المحفظة — غياب)</span>' : '') + (ab && ab.absent.length ? ' — <span style="color:#8A1F1F">غايب: ' + ad(ab.absent.length) + '</span>' : '') + (ab && ab.postponed.length ? ' — <span style="color:#8A6A20">مؤجل: ' + ad(ab.postponed.length) + '</span>' : '') + extraHead(ab) + ')</small></h3>' +
         '<table><thead><tr><th>م</th><th>الإسم</th>' + (showRt ? '<th style="padding:8px 4px">تقييم المعلمة للطالب</th>' : '') + '<th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (ab ? (ab.absent.length ? '<div class="cr-abs"><b>الغايبين (' + ad(ab.absent.length) + '):</b> ' + ab.absent.map((x, k) => ad(k + 1) + '. ' + esc(x.name) + (x.days ? ' <small>(غاب: ' + dayW(x.days) + (x.tested ? ' — واختبر بعدها' : '') + ')</small>' : '')).join(' &nbsp;•&nbsp; ') + '</div>' : (ab.postponed.length || ab.excused.length || ab.dropped.length || ab.moved.length || !ab.total || ab.pending ? '' : '<div class="cr-abs ok">✅ مفيش غايبين (كل طلاب الفصل اختبروا)</div>')) + (ab.postponed.length ? '<div class="cr-abs" style="border-color:#8A6A20;background:#fff8e6;color:#7a5a10"><b>⏳ المؤجلين (' + ad(ab.postponed.length) + ') — حضروا ومكنوش حافظين:</b> ' + ab.postponed.map((x, k) => ad(k + 1) + '. ' + esc(x.name) + (x.days ? ' <small>(غاب قبل كده: ' + dayW(x.days) + ')</small>' : '')).join(' &nbsp;•&nbsp; ') + '</div>' : '') + extraHtml(ab) + (ab.pendList && ab.pendList.length ? '<div class="cr-abs" style="border-color:#888;background:#f6f6f6;color:#444"><b>🕓 لم يختبر بعد (' + ad(ab.pendList.length) + '):</b> ' + exNames(ab.pendList) + '</div>' : '') : '') + '</div>';
     });
     EX.forEach(x => {
       const ab = x.ab;
-      h += '<div class="cr-sec"><h3>الفصل: ' + esc(x.name) + ' <small>(' + (ab.total ? 'عدد طلاب الفصل: ' + ad(ab.total) + ' — اختبر: ' + ad(0) + ' — ' : '') + 'ناجح: ' + ad(0) + ' — راسب: ' + ad(0) +
+      h += '<div class="cr-sec"><h3>الفصل: ' + esc(x.name) + (x.multiBr && x.br ? ' <span style="color:#1d4f8a">(' + esc(/^\s*فرع/.test(x.br) ? x.br : 'فرع ' + x.br) + ')</span>' : '') + ' <small>(' + (ab.total ? 'عدد طلاب الفصل: ' + ad(ab.total) + ' — اختبر: ' + ad(0) + ' — ' : '') + 'ناجح: ' + ad(0) + ' — راسب: ' + ad(0) +
         (ab.absent.length ? ' — <span style="color:#8A1F1F">غايب: ' + ad(ab.absent.length) + '</span>' : '') +
         (ab.postponed.length ? ' — <span style="color:#8A6A20">مؤجل: ' + ad(ab.postponed.length) + '</span>' : '') +
         extraHead(ab) + ') — مفيش اختبار في الفترة دي</small></h3>' +
@@ -1092,10 +1125,10 @@ $('bkBtn').addEventListener('click', () => {
     const kinds = {}; gs.forEach(g => { (kinds[g.name] = kinds[g.name] || new Set()).add(kindOf(g.rows[0])); });
     const AB = absentMap(gs, o), abShown = {};
     gs.forEach(g => {
-      let ok = 0; g.rows.forEach(r => { if(passOf(r)) ok++; });
-      const ab = (AB[g.name] && !abShown[g.name]) ? (abShown[g.name] = AB[g.name]) : null;
-      t += '\n*الفصل: ' + g.name + (indOfClass(g.name) ? ' — فردي' : '') + (kinds[g.name].size > 1 ? (kindOf(g.rows[0]) === 's' ? ' — اختبار على سورة' : ' — اختبار على جزء') : '') + '* (ناجح ' + ad(ok) + ' — راسب ' + ad(g.rows.length - ok) + (ab && ab.absent.length ? ' — غايب ' + ad(ab.absent.length) : '') + (ab && ab.postponed.length ? ' — مؤجل ' + ad(ab.postponed.length) : '') + (ab ? (ab.excused.length ? ' — عذر ' + ad(ab.excused.length) : '') + (ab.dropped.length ? ' — منقطع ' + ad(ab.dropped.length) : '') + (ab.moved.length ? ' — منقول ' + ad(ab.moved.length) : '') : '') + ')\n';
-      g.rows.forEach((r, i) => { const n = Number(r.grade); t += ad(i + 1) + '. ' + r.student + (function(){ const m = AB[g.name] && AB[g.name].noteOf ? AB[g.name].noteOf(r.student, dOf(r)) : null; return m ? ' (' + noteTxt(m) + ')' : ''; })() + ' — ' + (isNaN(n) ? r.grade : ad(isS(r) ? 10 : 100) + '/' + ad(n)) + ' — ' + (passOf(r) ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب')) + '\n'; });
+      let ok = 0, exN = 0; g.rows.forEach(r => { if(passOf(r)) ok++; else if(teacherExcl(r)) exN++; });
+      const ab = (AB[g.key || g.name] && !abShown[g.key || g.name]) ? (abShown[g.key || g.name] = AB[g.key || g.name]) : null;
+      t += '\n*الفصل: ' + g.name + (g.multiBr && g.br ? ' (' + (/^\s*فرع/.test(g.br) ? g.br : 'فرع ' + g.br) + ')' : '') + (indOfClass(g.name) ? ' — فردي' : '') + (kinds[g.name].size > 1 ? (kindOf(g.rows[0]) === 's' ? ' — اختبار على سورة' : ' — اختبار على جزء') : '') + '* (ناجح ' + ad(ok) + ' — راسب ' + ad(g.rows.length - ok - exN) + (exN ? ' — راسب غير محسوب على المحفظة (غياب) ' + ad(exN) : '') + (ab && ab.absent.length ? ' — غايب ' + ad(ab.absent.length) : '') + (ab && ab.postponed.length ? ' — مؤجل ' + ad(ab.postponed.length) : '') + (ab ? (ab.excused.length ? ' — عذر ' + ad(ab.excused.length) : '') + (ab.dropped.length ? ' — منقطع ' + ad(ab.dropped.length) : '') + (ab.moved.length ? ' — منقول ' + ad(ab.moved.length) : '') : '') + ')\n';
+      g.rows.forEach((r, i) => { const n = Number(r.grade); t += ad(i + 1) + '. ' + r.student + (function(){ const m = AB[g.key || g.name] && AB[g.key || g.name].noteOf ? AB[g.key || g.name].noteOf(r.student, dOf(r)) : null; return (m ? ' (' + noteTxt(m) + ')' : '') + (teacherExcl(r) ? ' 🛡️ غير محسوب على المحفظة' : ''); })() + ' — ' + (isNaN(n) ? r.grade : ad(isS(r) ? 10 : 100) + '/' + ad(n)) + ' — ' + (passOf(r) ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب')) + '\n'; });
       if(ab && ab.absent.length) t += '*الغايبين (' + ad(ab.absent.length) + '):* ' + ab.absent.map(x => x.name + (x.days ? ' (غاب ' + dayW(x.days) + ')' : '')).join('، ') + '\n';
       if(ab && ab.postponed.length) t += '*⏳ المؤجلين (' + ad(ab.postponed.length) + ') — حضروا ومكنوش حافظين:* ' + ab.postponed.map(x => x.name).join('، ') + '\n';
       t += extraT(ab);
@@ -1462,7 +1495,7 @@ $('bkBtn').addEventListener('click', () => {
         cc.ind = true; cc.kinds[kindOf(r)] = 1;
         const sk = nrm(r.student), cur = cc.studs[sk];
         if(!cur || (dOf(r) + String(r.ts || 0).padStart(15, '0')) > (dOf(cur) + String(cur.ts || 0).padStart(15, '0'))) cc.studs[sk] = r;
-      } else if(passOf(r)) cc.pass++; else cc.fail++;
+      } else if(passOf(r)) cc.pass++; else if(teacherExcl(r)) cc.excl = (cc.excl || 0) + 1; else cc.fail++;
       cc.rows.push(r);
       { const sv = canonT(r.supervisorName); if(sv && cc.sups.indexOf(sv) < 0) cc.sups.push(sv); }
       { const dd = dOf(r); if(dd && cc.dates.indexOf(dd) < 0) cc.dates.push(dd); }
@@ -1562,12 +1595,12 @@ $('bkBtn').addEventListener('click', () => {
         const g = Number(r.grade), p = passOf(r), label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
         const gr = isNaN(g) ? esc(r.grade) : (mx ? ad(g) : ad(isS(r) ? 10 : 100) + '/' + ad(g));
         const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
-        return '<tr><td style="width:36px">' + ad(i + 1) + '</td><td class="nm" data-ri="' + i + '">' + esc(r.student) + (function(){ const m = noteOfR(r); return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + '</td><td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'ok' : 'no') + '">' + label + '</td></tr>';
+        return '<tr><td style="width:36px">' + ad(i + 1) + '</td><td class="nm" data-ri="' + i + '">' + esc(r.student) + (function(){ const m = noteOfR(r); return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + exTag(r) + '</td><td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'ok' : 'no') + '">' + label + '</td></tr>';
       }).join('');
       box.innerHTML = TOPBTN('tcClose2') + '<h2>' + esc(x.name) + '</h2><div class="tc-sub">المحفظة: ' + esc(n) + ' — شهر ' + esc(D.month) + '</div>' +
         '<div class="tc-sum">' + kindBadge(x) + (x.subs.length && !x.ind ? ' <small style="color:#777;font-weight:600">' + esc(x.subs.join('، ')) + '</small>' : '') + '</div>' +
         (x.dates.length && !x.ind ? '<div class="tc-sub">🗓️ تاريخ الاختبار: ' + esc(x.dates.slice().sort().map(d => ad(d.slice(8) + '/' + d.slice(5, 7))).join('، ')) + '</div>' : '') +
-        '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span></div>' +
+        '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span>' + (x.excl ? ' — <span style="color:#5b3a9a;font-weight:800">🛡️ ' + ad(x.excl) + ' راسب غير محسوب (غياب)</span>' : '') + '</div>' +
         '<div class="tc-sub" style="font-size:13px">👆 اضغطي على اسم أي طالب لتشوفي تفاصيل اختباره</div>' +
         '<div class="tc-tbw"><table class="tc-tb"><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
         '<button type="button" class="tc-b" id="tcBackT">↩ فصول ' + esc(n) + '</button><button type="button" class="tc-b" id="tcBack">↩ كل المحفظين</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
@@ -1734,8 +1767,8 @@ function showMonths(){
     const T = {};
     Object.keys(C).forEach(k => {
       const c = C[k];
-      c.list = Object.keys(c.st).map(n => { const a = c.st[n]; return {n: n, a: a, f: a.some(x => !passOf(x)), p: avgOf(a)}; }).sort((x, y) => (y.p === null ? -1 : y.p) - (x.p === null ? -1 : x.p));
-      c.fails = c.list.filter(x => x.f);
+      c.list = Object.keys(c.st).map(n => { const a = c.st[n]; return {n: n, a: a, f: a.some(x => !passOf(x)), ex: a.some(x => !passOf(x)) && a.filter(x => !passOf(x)).every(x => teacherExcl(x)), p: avgOf(a)}; }).sort((x, y) => (y.p === null ? -1 : y.p) - (x.p === null ? -1 : x.p));
+      c.fails = c.list.filter(x => x.f && !x.ex);
       (T[c.tc] = T[c.tc] || []).push(c);
     });
     Object.keys(T).forEach(n => T[n].sort((a, b) => AR_(a.name, b.name) || (a.sur ? 1 : 0) - (b.sur ? 1 : 0)));
@@ -1761,7 +1794,7 @@ function showMonths(){
         h += '<div class="tr-c"><div class="tr-cn"><span>📘 ' + esc(c.name) + esc(kindTxt(c.sur)) + '</span><span class="bg ' + (c.fails.length ? 'bad' : 'ok') + '">' + esc(badge) + '</span></div><div class="tr-sm">' + esc(sub) + '</div><div class="chips">' +
           c.list.map(x => '<span class="chip' + (x.f ? ' f' : '') + '">' + esc(x.n) + (x.a.length > 1 ? ' (×' + ad(x.a.length) + ')' : '') + ' — ' + grTxt(x.p, c.sur) + (x.f ? ' ✗' : '') + '</span>').join('') + '</div></div>';
         t.push('', '📘 ' + c.name + kindTxt(c.sur) + ' — ' + badge, sub);
-        c.list.forEach(x => t.push('   ' + (x.f ? '❌' : '•') + ' ' + x.n + ' — ' + grTxt(x.p, c.sur) + (x.f ? ' (راسب)' : '')));
+        c.list.forEach(x => t.push('   ' + (x.f ? '❌' : '•') + ' ' + x.n + ' — ' + grTxt(x.p, c.sur) + (x.f ? ' (راسب)' : '') + (x.ex ? ' 🛡️ غير محسوب على المحفظة (غياب)' : '')));
         if(c.fails.length){ h += '<div class="tr-sm" style="padding:6px 0 0;color:#b02a2a">⚠️ مشاكل الفصل: ' + esc(c.fails.map(x => x.n + ' (' + grTxt(x.p, c.sur) + ')').join('، ')) + '</div>'; t.push('   ⚠️ مشاكل الفصل: ' + c.fails.map(x => x.n).join('، ')); }
       });
       h += '<div class="tr-f ' + (bad ? 'bad' : 'ok') + '">' + (bad ? '⚠️ تنبيه للمحفظة: ' + ad(bad) + ' طالب محتاجين مراجعة' : '🎉 مبروك، كل فصول المحفظة ناجحة') + '</div></div>';
