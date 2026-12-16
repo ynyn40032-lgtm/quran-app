@@ -1488,6 +1488,7 @@ $('bkBtn').addEventListener('click', () => {
       const k = clsKey(r.className), loose = TM.filter(i => clsKey(i.c) === k);
       return loose.length ? pick(loose) : bestVote(r);
     };
+    window.__ctTeacherOf = teacherOf; /* بيستخدمه تجميع الشهادات علشان يفرّق الفصول المتشابهة في الاسم حسب المحفظة */
     /* لو نفس اسم المحفظة في أكتر من فرع (زي هاجر): بنكتب جنب الاسم اسم الفرع عشان يتفرقوا */
     const bk2 = x => nrm(String(x || '').replace(/^\s*فرع\s+/, ''));
     const TMBR = {}; TM.forEach(i => { const b = String(i.b || '').trim(); if(!b) return; const nk = nrm(canonT(i.t)); (TMBR[nk] = TMBR[nk] || {})[bk2(b)] = b; });
@@ -2237,7 +2238,7 @@ function drawCert(r){var c=document.createElement('canvas');c.width=1080;c.heigh
     const m = document.querySelector('main'); if(!m) return;
     let el = document.getElementById('ctBanner');
     if(!el){ el = document.createElement('div'); el.id = 'ctBanner'; m.insertBefore(el, m.firstChild); }
-    const G = {}; ctRows().filter(r => !ctDone(r) && ctRecent(r)).forEach(r => { const k = String(r.className || '').trim() || 'بدون فصل'; (G[k] = G[k] || []).push(r); });
+    const G = {}, keyOf = ctKeyer(); ctRows().filter(r => !ctDone(r) && ctRecent(r)).forEach(r => { const k = keyOf(r); (G[k] = G[k] || []).push(r); });
     const names = Object.keys(G).sort((a, b) => Math.max.apply(null, G[b].map(ctTime)) - Math.max.apply(null, G[a].map(ctTime)));
     if(!names.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
     el.style.cssText = 'display:block;background:#fff8e6;border:2px solid #C7963E;border-radius:14px;padding:10px;margin:0 0 10px;direction:rtl';
@@ -2270,9 +2271,17 @@ function drawCert(r){var c=document.createElement('canvas');c.width=1080;c.heigh
         return '<div style="font-size:14px;margin-bottom:4px"><b>' + esc(k) + '</b> — ' + o.n + ' اختبار: ' + esc(why) + '</div>'; }).join('') + '</div>';
   }
   const ctNow = () => { const n = new Date(); return n.getFullYear() + '-' + p2(n.getMonth() + 1); };
+  /* فصلين بنفس الاسم عند محفظتين مختلفتين (زي «فصل طلحة»): كل فصل بيتعامل لوحده في الشهادات حسب محفظته */
+  function ctTeacher(r){ try{ const f = window.__ctTeacherOf; return f ? String(f(r) || '').trim() : ''; }catch(e){ return ''; } }
+  function ctKeyer(){
+    try{ tcData(); }catch(e){}
+    const base = r => String(r.className || '').trim() || 'بدون فصل', by = {};
+    ctRows().forEach(r => { const b = base(r), t = nrm(ctTeacher(r)); (by[b] = by[b] || {})[t] = 1; });
+    return r => { const b = base(r); if(!by[b] || Object.keys(by[b]).length < 2) return b; const t = ctTeacher(r); return b + ' — ' + (t || 'غير محدد'); };
+  }
   function ctGroups(){
-    const G = {};
-    ctRows().filter(r => CT.mon === 'all' || mnOf(r) === CT.mon).forEach(r => { const k = String(r.className || '').trim() || 'بدون فصل'; (G[k] = G[k] || []).push(r); });
+    const G = {}, keyOf = ctKeyer();
+    ctRows().filter(r => CT.mon === 'all' || mnOf(r) === CT.mon).forEach(r => { const k = keyOf(r); (G[k] = G[k] || []).push(r); });
     Object.keys(G).forEach(k => G[k].sort((a, b) => String(a.student).localeCompare(String(b.student), 'ar') || String(a.date).localeCompare(String(b.date))));
     return G;
   }
@@ -2344,7 +2353,7 @@ function drawCert(r){var c=document.createElement('canvas');c.width=1080;c.heigh
         '<select id="ctM"><option value="all"' + (CT.mon === 'all' ? ' selected' : '') + '>🗓️ كل الشهور</option>' + opts.map(m => '<option value="' + m + '"' + (m === CT.mon ? ' selected' : '') + '>' + esc(mnFull(m)) + '</option>').join('') + '</select>' +
         '<select id="ctP">' + Object.keys(CT_PAPERS).map(k => '<option value="' + k + '"' + (k === ctPaper() ? ' selected' : '') + '>🧾 مقاس الورق: ' + CT_PAPERS[k].t + '</option>').join('') + '</select>' +
         '<select id="ctC"><option value="">📚 كل الفصول</option>' + allNames.map((n, i) => '<option value="' + i + '"' + (n === CT.cls ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
-        (names.length ? names.map((n, ci) => { const rs = G[n], sup = String(rs[0].supervisorName || '').trim();
+        (names.length ? names.map((n, ci) => { const rs = G[n], sup = n.indexOf(' — ') >= 0 ? '' : (ctTeacher(rs[0]) || String(rs[0].supervisorName || '').trim());
           return '<div class="ct-c"><div class="ct-h"><b>' + esc(n) + (rs.some(r => !ctDone(r)) ? ' 🆕' : ' <span style="color:#1a7a3c;font-size:13px">✓ اتطبعت</span>') + '</b><small>' + rs.length + ' شهادة' + (sup ? ' — ' + esc(sup) : '') + '</small></div>' +
             '<button type="button" class="ct-b ct-g" data-c="' + ci + '" style="width:100%;margin-bottom:8px;padding:11px;font-size:15px">🖨️ اطبعي شهادات ' + esc(n) + ' (' + rs.length + ')</button>' +
             rs.map(r => '<div class="ct-s"><span>' + esc(r.student) + ' <small>(' + esc(r.grade) + ')</small></span><span><button type="button" class="ct-b ct-m" data-p="' + flat.indexOf(r) + '">🖨️</button><button type="button" class="ct-b ct-m" data-s="' + flat.indexOf(r) + '">📤</button></span></div>').join('') +
