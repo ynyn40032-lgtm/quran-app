@@ -105,6 +105,14 @@ document.open();document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><
   .nd .pm{ margin-top:8px; }
   #toast{ position:fixed; top:calc(10px + env(safe-area-inset-top,0)); left:50%; transform:translateX(-50%); z-index:30; background:#0F5132; color:#fff; border-radius:12px; padding:10px 16px; font-size:14px; font-weight:700; box-shadow:0 4px 16px rgba(0,0,0,.3); max-width:92%; text-align:center; display:none; }
   .live{ text-align:center; color:var(--ok); font-size:12px; margin:-4px 0 8px; }
+  .tb-h{ font-weight:800; font-size:15px; margin:0 0 6px; line-height:1.8; }
+  .tb-h small{ font-weight:600; font-size:12.5px; color:var(--muted); }
+  table.tb{ width:100%; border-collapse:collapse; background:#fff; font-size:15px; }
+  table.tb th{ background:#EAE1C7; color:var(--navy); font-size:13px; padding:8px 6px; border:1px solid var(--line); }
+  table.tb th small{ display:block; font-weight:600; font-size:11px; color:#8a6a1f; }
+  table.tb td{ padding:9px 6px; border:1px solid var(--line); text-align:center; }
+  table.tb td.nm{ text-align:right; font-weight:600; }
+  table.tb td.ok{ color:var(--ok); font-weight:800; } table.tb td.bad{ color:var(--bad); font-weight:800; }
 </style>
 </head>
 <body>
@@ -130,7 +138,7 @@ document.open();document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><
   <div id="mchips" class="chips"></div>
   <div id="chips" class="chips"></div>
   <div class="live">🟢 بيتحدّث تلقائي أول ما يتسجل اختبار لفصلك</div>
-  <div class="tools"><button id="vwBtn" type="button">🔍 عرض التفاصيل</button><button id="txBtn" type="button" style="display:none">📋 مشاركة كقائمة</button><button id="xlBtn" type="button" style="display:none">⬇ تصدير Excel</button><button id="bkBtn" type="button" style="display:none">💾 نسخة احتياطية</button></div>
+  <div class="tools"><button id="vwBtn" type="button">🔍 عرض التفاصيل</button><button id="tblBtn" type="button">📊 عرض جدول</button><button id="txBtn" type="button" style="display:none">📋 مشاركة كقائمة</button><button id="xlBtn" type="button" style="display:none">⬇ تصدير Excel</button><button id="bkBtn" type="button" style="display:none">💾 نسخة احتياطية</button></div>
   <div id="sum" class="sum"></div>
   <div id="list"></div>
 </main>
@@ -369,7 +377,7 @@ function whereOf(r){
 }
 function statusLabel(r){ const pass = r.status === 'ناجح', f = r.gender === 'f' || r.gender === 'أنثى' || r.gender === 'بنت'; return f ? (pass ? 'ناجحة' : 'راسبة') : (pass ? 'ناجح' : 'راسب'); }
 function groupRows(rows){
-  const byC = {}, kinds = {}; rows.forEach(r => { const kd = r.app === 'surah' ? 's' : 'j', _k = r.className + '\u0001' + kd + '\u0001' + String(r.date || '').slice(0, 10); (byC[_k] = byC[_k] || []).push(r); (kinds[r.className] = kinds[r.className] || {})[kd] = 1; }); /* كل يوم اختبار في كارت لوحده */
+  const byC = {}, kinds = {}, brs = {}; rows.forEach(r => { const kd = r.app === 'surah' ? 's' : 'j', _k = r.className + '\u0001' + kd + '\u0001' + String(r.date || '').slice(0, 10) + '\u0001' + String(r.branch || '').trim(); (brs[r.className] = brs[r.className] || {})[String(r.branch || '').trim()] = 1; (byC[_k] = byC[_k] || []).push(r); (kinds[r.className] = kinds[r.className] || {})[kd] = 1; }); /* كل يوم اختبار في كارت لوحده */
   const hasT = Object.keys(teachersMap).length > 0, byT = {}, order = [];
   Object.keys(byC).sort((a, b) => { const x = a.split('\u0001'), y = b.split('\u0001'); return x[0].localeCompare(y[0], 'ar') || x[1].localeCompare(y[1]) || String(y[2]).localeCompare(String(x[2])); }).forEach(key => {
     const cn = key.split('\u0001')[0], kd = key.split('\u0001')[1], dt = key.split('\u0001')[2];
@@ -378,7 +386,7 @@ function groupRows(rows){
     const m = new Map(); byC[key].forEach(r => { const k = nrm(r.student); if(!m.has(k)) m.set(k, []); m.get(k).push(r); });
     const stu = Array.from(m.values()); stu.forEach(g => g.sort((a, b) => (b.ts || 0) - (a.ts || 0)));
     stu.sort((a, b) => String(a[0].student).localeCompare(String(b[0].student), 'ar'));
-    byT[t].push({name: cn + (Object.keys(kinds[cn]).length > 1 ? (kd === 's' ? ' — 📖 اختبار على سورة' : ' — 📚 اختبار على جزء') : '') + (dt ? ' — 🗓️ ' + AD(dt.slice(8) + '/' + dt.slice(5, 7) + '/' + dt.slice(0, 4)) : ''), rows: byC[key], students: stu});
+    const _bn = key.split('\u0001')[3] || ''; byT[t].push({name: cn + ((_bn && Object.keys(brs[cn] || {}).length > 1) ? ' (' + (/^\s*فرع/.test(_bn) ? _bn : 'فرع ' + _bn) + ')' : '') + (Object.keys(kinds[cn]).length > 1 ? (kd === 's' ? ' — 📖 اختبار على سورة' : ' — 📚 اختبار على جزء') : '') + (dt ? ' — 🗓️ ' + AD(dt.slice(8) + '/' + dt.slice(5, 7) + '/' + dt.slice(0, 4)) : ''), rows: byC[key], students: stu});
   });
   order.sort((a, b) => a.localeCompare(b, 'ar'));
   return order.map(t => ({teacher: t, classes: byT[t]}));
@@ -417,7 +425,25 @@ function listText(){
   return L.join('\n').trim();
 }
 
+/* ===== 📊 عرض جدول: م / الاسم / الدرجة / النتيجة (من غير أخطاء ولا غياب) ===== */
+let tableMode = false;
+try{ tableMode = localStorage.getItem('teacher:tbl') === '1'; }catch(e){}
+function syncTb(){ const b = $('tblBtn'); if(b) b.textContent = tableMode ? '📋 رجوع للعرض العادي' : '📊 عرض جدول'; }
+function tableHtml(rows){
+  return groupRows(rows).map(g => (g.teacher ? '<div class="tch">👩‍🏫 ' + esc(g.teacher) + '</div>' : '') + g.classes.map(c => {
+    const list = c.students.map(l => l[0]);
+    const o = list.filter(r => r.status === 'ناجح').length;
+    const allS = list.every(r => r.app === 'surah'), allJ = list.every(r => r.app !== 'surah');
+    return '<div class="cls"><div class="tb-h">' + esc(c.name) + ' <small>(اختبر: ' + AD(list.length) + ' — ناجح: ' + AD(o) + ' — راسب: ' + AD(list.length - o) + ')</small></div>' +
+      '<table class="tb"><thead><tr><th style="width:38px">م</th><th>الاسم</th><th>الدرجة' + ((allS || allJ) ? '<small>من ' + (allS ? '١٠' : '١٠٠') + '</small>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' +
+      list.map((r, i) => {
+        const pass = r.status === 'ناجح', gv = (r.grade !== '' && r.grade != null) ? AD(r.grade) + ((allS || allJ) ? '' : (r.app === 'surah' ? '/١٠' : '/١٠٠')) : '';
+        return '<tr><td>' + AD(i + 1) + '</td><td class="nm">' + esc(r.student) + '</td><td>' + esc(gv) + '</td><td class="' + (pass ? 'ok' : 'bad') + '">' + statusLabel(r) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }).join('')).join('');
+}
 function render(){
+  syncTb();
   renderMonthChips(results);
   const classes = [...new Set(results.filter(mnOk).map(r => r.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
   if(filter !== 'all' && !classes.includes(filter)) filter = 'all';
@@ -470,7 +496,7 @@ function render(){
     });
     return set.length ? '<div class="csum"><b>' + (kd === 's' ? 'السور المختبَر فيها: ' : 'الأجزاء المختبَر فيها: ') + '</b>' + set.map(esc).join(' • ') + '</div>' : '';
   };
-  $('list').innerHTML = viewMode === 'list' ? compactHtml(shown) : Object.keys(by).sort((a, b) => { const x = a.split('||'), y = b.split('||'); return x[0].localeCompare(y[0], 'ar') || x[1].localeCompare(y[1]) || String(y[2]).localeCompare(String(x[2])); }).map(key => {
+  $('list').innerHTML = tableMode ? tableHtml(shown) : viewMode === 'list' ? compactHtml(shown) : Object.keys(by).sort((a, b) => { const x = a.split('||'), y = b.split('||'); return x[0].localeCompare(y[0], 'ar') || x[1].localeCompare(y[1]) || String(y[2]).localeCompare(String(x[2])); }).map(key => {
     const cn = key.split('||')[0], kd = key.split('||')[1], dt = key.split('||')[2];
     const rows = by[key].sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const o = rows.filter(r => r.status === 'ناجح').length;
@@ -490,7 +516,8 @@ function render(){
 }
 function syncVw(){ $('vwBtn').textContent = viewMode === 'list' ? '🔍 عرض التفاصيل' : '📋 عرض مختصر'; }
 syncVw();
-$('vwBtn').addEventListener('click', () => { viewMode = viewMode === 'list' ? 'full' : 'list'; try{ localStorage.setItem('teacher:view', viewMode); }catch(e){} syncVw(); render(); });
+$('vwBtn').addEventListener('click', () => { tableMode = false; try{ localStorage.setItem('teacher:tbl', '0'); }catch(e){} viewMode = viewMode === 'list' ? 'full' : 'list'; try{ localStorage.setItem('teacher:view', viewMode); }catch(e){} syncVw(); render(); });
+$('tblBtn').addEventListener('click', () => { tableMode = !tableMode; try{ localStorage.setItem('teacher:tbl', tableMode ? '1' : '0'); }catch(e){} render(); });
 $('txBtn').addEventListener('click', async () => {
   if(!results.length){ alert('مفيش نتايج تتشارك.'); return; }
   const t = listText();
