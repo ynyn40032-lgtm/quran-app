@@ -253,7 +253,7 @@ $('forgot').onclick = async ev => {
 $('logoutBtn').onclick = async () => { await auth.signOut(); location.reload(); };
 
 let __raw = [], __own = null;
-function __brOk(r){ if(!__own || !r.branch) return true; const o = __own[clsKey(r.className)]; if(!o || o.has('')) return true; return o.has(nrm(r.branch)); }
+function __brOk(r){ if(!__own || !r.branch) return true; const o = __own[clsKey(r.className)]; if(!o) return true; const bs = Array.from(o).filter(Boolean); if(!bs.length) return true; return bs.indexOf(nrm(r.branch)) >= 0; }
 async function __loadOwn(email){
   try{
     const s = await db.collection('classOwners').where('email', '==', email).get();
