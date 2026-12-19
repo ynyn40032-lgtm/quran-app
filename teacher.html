@@ -252,11 +252,23 @@ $('forgot').onclick = async ev => {
 };
 $('logoutBtn').onclick = async () => { await auth.signOut(); location.reload(); };
 
+let __raw = [], __own = null;
+function __brOk(r){ if(!__own || !r.branch) return true; const o = __own[clsKey(r.className)]; if(!o || o.has('')) return true; return o.has(nrm(r.branch)); }
+async function __loadOwn(email){
+  try{
+    const s = await db.collection('classOwners').where('email', '==', email).get();
+    const m = {};
+    s.forEach(d => { const x = d.data(); const k = clsKey(x.className); if(!k) return; (m[k] = m[k] || new Set()).add(nrm(x.branch || '')); });
+    __own = m;
+    if(__raw.length){ results = dedupe(canonClasses(__raw.filter(__brOk))); render(); }
+  }catch(e){ __own = null; }
+}
 auth.onAuthStateChanged(u => {
   if(unsub){ unsub(); unsub = null; }
   if(!u){ $('login').style.display = 'flex'; return; }
   $('login').style.display = 'none';
   $('who').textContent = u.email || '';
+  __loadOwn(String(u.email || '').toLowerCase());
   isAdmin = ADMIN_EMAILS.indexOf(String(u.email || '').toLowerCase()) >= 0;
   $('shareBtn').style.display = isAdmin ? '' : 'none';
   $('txBtn').style.display = isAdmin ? '' : 'none';
@@ -268,7 +280,7 @@ auth.onAuthStateChanged(u => {
       const list = []; snap.forEach(d => { const x = d.data();
         if(x.kind === 'roster'){ if(Array.isArray(x.teachers)) x.teachers.forEach(it => { if(it && it.c && it.t) teachersMap[clsKey(it.c)] = String(it.t).trim(); }); return; }
         x.id = d.id; list.push(x); });
-      results = dedupe(canonClasses(list));
+      __raw = list; results = dedupe(canonClasses(list.filter(__brOk)));
       render();
       if(!first){ const add = []; snap.docChanges().forEach(ch => { if(ch.type === 'added'){ const x = ch.doc.data(); if(x.kind !== 'roster') add.push(x); } });
         if(add.length){ const c = [...new Set(add.map(x => x.className).filter(Boolean))]; toast('🔔 وصل اختبار جديد' + (c.length ? ': ' + c.join('، ') : '') + ' (' + AD(add.length) + ')'); } }
