@@ -441,16 +441,31 @@ function listText(){
 let tableMode = false;
 try{ tableMode = localStorage.getItem('teacher:tbl') === '1'; }catch(e){}
 function syncTb(){ const b = $('tblBtn'); if(b) b.textContent = tableMode ? '📋 رجوع للعرض العادي' : '📊 عرض جدول'; }
+function mergeDays(classes){
+  const m = new Map();
+  classes.forEach(c => { const nm = String(c.name).replace(/\s*—\s*🗓️.*$/, ''); let o = m.get(nm); if(!o){ o = { name: nm, rows: [] }; m.set(nm, o); } o.rows = o.rows.concat(c.rows); });
+  return Array.from(m.values()).map(o => {
+    const s = new Map();
+    o.rows.forEach(r => { const k = nrm(r.student); const cur = s.get(k); if(!cur || (r.ts || 0) > (cur.ts || 0)) s.set(k, r); });
+    o.list = Array.from(s.values()).sort((a, b) => String(a.student).localeCompare(String(b.student), 'ar'));
+    return o;
+  });
+}
+function partOf(r){
+  if(r.app === 'surah'){ const sq = Array.isArray(r.questions) ? r.questions.filter(q => q && q.surah) : []; return sq.length ? sq.map(q => 'سورة ' + q.surah).join('، ') : 'سورة جديدة'; }
+  return r.testType || '';
+}
 function tableHtml(rows){
-  return groupRows(rows).map(g => (g.teacher ? '<div class="tch">👩‍🏫 ' + esc(g.teacher) + '</div>' : '') + g.classes.map(c => {
-    const list = c.students.map(l => l[0]);
+  return groupRows(rows).map(g => (g.teacher ? '<div class="tch">👩‍🏫 ' + esc(g.teacher) + '</div>' : '') + mergeDays(g.classes).map(c => {
+    const list = c.list;
+    const indC = list.some(r => r.individual === true) && list.some(r => r.app !== 'surah');
     const o = list.filter(r => r.status === 'ناجح').length;
     const allS = list.every(r => r.app === 'surah'), allJ = list.every(r => r.app !== 'surah');
     return '<div class="cls"><div class="tb-h">' + esc(c.name) + ' <small>(اختبر: ' + AD(list.length) + ' — ناجح: ' + AD(o) + ' — راسب: ' + AD(list.length - o) + ')</small></div>' +
-      '<table class="tb"><thead><tr><th style="width:38px">م</th><th>الاسم</th><th>الدرجة' + ((allS || allJ) ? '<small>من ' + (allS ? '١٠' : '١٠٠') + '</small>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' +
+      '<table class="tb"><thead><tr><th style="width:38px">م</th><th>الاسم</th>' + (indC ? '<th>الجزء</th>' : '') + '<th>الدرجة' + ((allS || allJ) ? '<small>من ' + (allS ? '١٠' : '١٠٠') + '</small>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' +
       list.map((r, i) => {
         const pass = r.status === 'ناجح', gv = (r.grade !== '' && r.grade != null) ? AD(r.grade) + ((allS || allJ) ? '' : (r.app === 'surah' ? '/١٠' : '/١٠٠')) : '';
-        return '<tr><td>' + AD(i + 1) + '</td><td class="nm">' + esc(r.student) + '</td><td>' + esc(gv) + '</td><td class="' + (pass ? 'ok' : 'bad') + '">' + statusLabel(r) + '</td></tr>';
+        return '<tr><td>' + AD(i + 1) + '</td><td class="nm">' + esc(r.student) + '</td>' + (indC ? '<td>' + esc(partOf(r)) + '</td>' : '') + '<td>' + esc(gv) + '</td><td class="' + (pass ? 'ok' : 'bad') + '">' + statusLabel(r) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }).join('')).join('');
 }
