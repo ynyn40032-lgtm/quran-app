@@ -801,6 +801,19 @@ $('bkBtn').addEventListener('click', () => {
     list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', b = String(r.branch || '').trim(), multi = !!(b && __bs[c] && __bs[c].size > 1), k = c + '\u0001' + kindOf(r) + (multi ? '\u0001' + b : ''); (g[k] = g[k] || {name: c, rows: [], br: multi ? b : ((__bs[c] && __bs[c].size === 1) ? Array.from(__bs[c])[0] : ''), key: multi ? c + '\u0002' + b : c, multiBr: !!(__bs[c] && __bs[c].size > 1)}).rows.push(r); });
     return Object.keys(g).sort((a, b) => g[a].name.localeCompare(g[b].name, 'ar') || (a < b ? -1 : a > b ? 1 : 0)).map(k => ({name: g[k].name, br: g[k].br, key: g[k].key, multiBr: g[k].multiBr, rows: g[k].rows.sort((a, b) => String(a.student).localeCompare(String(b.student), 'ar') || (a.ts || 0) - (b.ts || 0))}));
   }
+/* رقم الجزء بترتيب البرنامج: ١ = عم، ٢ = الملك ... (من الحزب لو موجود، وإلا من اسم الجزء) */
+function juzNoOf(r){
+  const h = parseInt(r.hizb, 10);
+  if(h >= 1 && h <= 60) return 31 - Math.ceil(h / 2);
+  const t = String(r.testType || '').replace(/^\s*الجزء\s+/, '').trim();
+  const U = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+  const nn = s => String(s).replace(/[أإآ]/g, 'ا');
+  for(let i = 1; i <= 10; i++) if(nn(t) === nn(U[i])) return i;
+  const T2 = ['', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون'];
+  for(let i = 1; i <= 10; i++) if(nn(t) === nn(T2[i])) return 10 + i;
+  const m = t.match(/\d+/); if(m) return +m[0];
+  return null;
+}
   function subject(r){
     if(isS(r)){ const s = []; (Array.isArray(r.questions) ? r.questions : []).forEach(q => { if(q && q.surah && s.indexOf(q.surah) < 0) s.push(q.surah); }); return s.length ? 'سورة ' + s.join('، ') : ''; }
     /* الجزء بترتيبنا: الأول = جزء ٣٠ (عم)، الرابع = جزء ٢٧ ... ومن غير كلمة حزب */
@@ -1093,7 +1106,7 @@ $('bkBtn').addEventListener('click', () => {
         const label = p ? (fem(r) ? 'ناجحة' : 'ناجح') : (fem(r) ? 'راسبة' : 'راسب');
         const gr = isNaN(n) ? esc(r.grade) : (mx ? ad(n) : ad(isS(r) ? 10 : 100) + '/' + ad(n));
         const ms = (r.mistakes === '' || r.mistakes == null) ? '-' : ad(r.mistakes);
-        return '<tr><td style="width:44px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + (function(){ let m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; if(m && ab0.noteVis && !ab0.noteVis(r.student, dOf(r), m)) m = null; return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + exTag(r) + '</td>' + (indCol ? '<td>' + (!isS(r) ? esc(subject(r) || '') : '') + '</td>' : '') + (showRt ? ratingTd(r) : '') + '<td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'cr-ok' : 'cr-no') + '">' + label + '</td></tr>';
+        return '<tr><td style="width:44px">' + ad(i + 1) + '</td><td class="nm">' + esc(r.student) + (function(){ let m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; if(m && ab0.noteVis && !ab0.noteVis(r.student, dOf(r), m)) m = null; return m ? '<div style="font-size:13px;font-weight:700;color:' + noteClr(m) + ';white-space:normal">' + noteTxt(m) + '</div>' : ''; })() + exTag(r) + '</td>' + (indCol ? '<td>' + (!isS(r) ? esc(ad(juzNoOf(r) == null ? '' : juzNoOf(r))) : '') + '</td>' : '') + (showRt ? ratingTd(r) : '') + '<td>' + ms + '</td><td>' + (function(){ const m = ab0 && ab0.noteOf ? ab0.noteOf(r.student, dOf(r)) : null; const c = (m && (m.t === 'a' || m.t === 'i') && m.n) ? m.n : absCount(r.className, r.branch, r.student); return c ? '<span style="color:#b02a2a;font-weight:800">' + ad(c) + '</span>' : ad(0); })() + '</td><td>' + gr + '</td><td class="' + (p ? 'cr-ok' : 'cr-no') + '">' + label + '</td></tr>';
       }).join('');
       const sv = [], sj = [], ss = [];
       g.rows.forEach(r => { const v = String(r.supervisorName || '').trim(); if(v && sv.indexOf(v) < 0) sv.push(v); if(!isS(r)){ const t = subject(r); if(t && sj.indexOf(t) < 0) sj.push(t); } else { (Array.isArray(r.questions) ? r.questions : []).forEach(q => { if(q && q.surah && ss.indexOf(q.surah) < 0) ss.push(q.surah); }); } });
