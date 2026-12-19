@@ -231,7 +231,7 @@ function dedupe(list){
   return Array.from(m.values());
 }
 /* جلسة دخول مستقلة لصفحات العرض (الشيخ/المعلمات) عشان متتخبطش مع حساب المختبِرة في برنامج الاختبارات */
-const FB_VIEWER = firebase.initializeApp(FIREBASE_CONFIG, 'viewer');
+const FB_VIEWER = firebase.initializeApp(FIREBASE_CONFIG, 'teacher');
 const auth = FB_VIEWER.auth(), db = FB_VIEWER.firestore();
 try{ db.settings({experimentalAutoDetectLongPolling: true, merge: true}); }catch(e){}
 
