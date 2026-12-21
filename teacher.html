@@ -292,7 +292,7 @@ auth.onAuthStateChanged(u => {
 });
 
 
-const TYPE_LABELS = {tsf:'تشكيل: فتحة', tsk:'تشكيل: كسرة', tsd:'تشكيل: ضمة', tss:'تشكيل: سكون', prn:'نطق كلمة غلط', hes:'تردد', fgt:'نسيان كلمة', swW:'تبديل: كلمة مكان كلمة', swA:'تبديل: آية مكان آية', tsh:'تشكيل', swp:'تبديل كلمة'};
+const TYPE_LABELS = {tsf:'تشكيل: فتحة', tsk:'تشكيل: كسرة', tsd:'تشكيل: ضمة', tss:'تشكيل: سكون', prn:'نطق كلمة غلط', hes:'تردد', fgt:'نسيان كلمة', swW:'تبديل: كلمة مكان كلمة', swA:'تبديل: آية مكان آية', tsh:'تشكيل', swp:'تبديل كلمة', ayf:'نسيان آية'};
 const NOTE_LABELS = {nhs:'⏳ تردد بسيط', nst:'✋ وقف على الكلمة', ncf:'🌀 تلخبط في الكلمة', nfc:'👀 عدم تركيز'};
 const FLAG_LABELS = {loose:'〰️ حفظ متلقلق / غير متقن', many:'⏳ ترددات كتيرة', conf:'🌀 تلخبط في التسميع', stop:'✋ وقفات كتيرة', focus:'👀 عدم تركيز'};
 const gflagsOf = r => { const q = (Array.isArray(r.questions) ? r.questions : [])[0]; return (q && Array.isArray(q.gflags)) ? q.gflags.filter(k => FLAG_LABELS[k]) : []; };
@@ -383,9 +383,14 @@ const clsKey = c => nrm(String(c || '').replace(/\([^)]*\)/g, '')).replace(/^ف�
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, 6000); }
 function whereOf(r){
   const sq = (r.app === 'surah' && Array.isArray(r.questions)) ? r.questions.filter(q => q && q.surah) : [];
-  const w = r.app === 'surah' ? (sq.length ? sq.map(q => 'سورة ' + q.surah).join('، ') : 'سورة جديدة') : (r.testType || '');
-  const part = [r.hizb !== '' && r.hizb != null ? 'حزب ' + r.hizb : '', r.rub ? 'ربع ' + r.rub : ''].filter(Boolean).join(' · ');
-  return [r.date || '', w, part].filter(Boolean).join(' · ');
+  if(r.app === 'surah'){
+    const w = sq.length ? sq.map(q => 'سورة ' + q.surah).join('، ') : 'سورة جديدة';
+    return [r.date || '', w, r.rub ? 'ربع ' + r.rub : ''].filter(Boolean).join(' · ');
+  }
+  /* اختبار جزء: رقم الجزء بترتيب البرنامج + السور اللي الطالب غلط فيها */
+  const n = juzNoOf(r), jz = n == null ? (r.testType || '') : AD(n);
+  const wr = []; (Array.isArray(r.questions) ? r.questions : []).forEach(q => { if(q && q.surah && +q.mistakes > 0 && wr.indexOf(q.surah) < 0) wr.push(q.surah); });
+  return [r.date || '', jz, wr.length ? 'غلط في: ' + wr.map(s => 'سورة ' + s).join('، ') : '', r.rub ? 'ربع ' + r.rub : ''].filter(Boolean).join(' · ');
 }
 function statusLabel(r){ const pass = r.status === 'ناجح', f = r.gender === 'f' || r.gender === 'أنثى' || r.gender === 'بنت'; return f ? (pass ? 'ناجحة' : 'راسبة') : (pass ? 'ناجح' : 'راسب'); }
 function groupRows(rows){
