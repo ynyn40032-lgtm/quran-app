@@ -437,7 +437,7 @@ auth.onAuthStateChanged(u => {
 });
 
 
-const TYPE_LABELS = {tsf:'تشكيل: فتحة', tsk:'تشكيل: كسرة', tsd:'تشكيل: ضمة', tss:'تشكيل: سكون', prn:'نطق كلمة غلط', hes:'تردد', fgt:'نسيان كلمة', swW:'تبديل: كلمة مكان كلمة', swA:'تبديل: آية مكان آية', tsh:'تشكيل', swp:'تبديل كلمة', ayf:'آية: كلمة غلط'};
+const TYPE_LABELS = {tsf:'تشكيل: فتحة', tsk:'تشكيل: كسرة', tsd:'تشكيل: ضمة', tss:'تشكيل: سكون', prn:'نطق كلمة غلط', hes:'تردد', fgt:'نسيان كلمة', swW:'تبديل: كلمة مكان كلمة', swA:'تبديل: آية مكان آية', tsh:'تشكيل', swp:'تبديل كلمة', ayf:'نسيان آية'};
 const NOTE_LABELS = {nhs:'⏳ تردد بسيط', nst:'✋ وقف على الكلمة', ncf:'🌀 تلخبط في الكلمة', nfc:'👀 عدم تركيز'};
 const FLAG_LABELS = {loose:'〰️ حفظ متلقلق / غير متقن', many:'⏳ ترددات كتيرة', conf:'🌀 تلخبط في التسميع', stop:'✋ وقفات كتيرة', focus:'👀 عدم تركيز'};
 const gflagsOf = r => { const q = (Array.isArray(r.questions) ? r.questions : [])[0]; return (q && Array.isArray(q.gflags)) ? q.gflags.filter(k => FLAG_LABELS[k]) : []; };
