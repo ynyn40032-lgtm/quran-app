@@ -1492,7 +1492,7 @@ function juzNoOf(r){
     results.filter(valid).forEach(r => { const n = canonT(r.supervisorName), c = clsKey(r.className); if(!n || !c) return; const b = nrm(String(brOf(r)).replace(/^\s*فرع\s+/, '')); [c + '|*', b ? c + '|' + b : ''].forEach(k => { if(!k) return; const o = VT[k] = VT[k] || {}, nk = nrm(n); (o[nk] = o[nk] || {n: n, c: 0}).c++; }); });
     const bestVote = r => { const c = clsKey(r.className); if(!c) return null; const b = nrm(String(brOf(r)).replace(/^\s*فرع\s+/, '')), o = (b && VT[c + '|' + b]) || VT[c + '|*']; let best = null; Object.keys(o || {}).forEach(k => { if(!best || o[k].c > best.c) best = o[k]; }); return best ? best.n : null; };
     /* تصحيح يدوي: فصل الزبير عند المحفظة «هاجر» (اللي عندها الفصول الفردي) مش مريم — ومش هاجر عيد */
-    const FORCE_T = {'الزبير': 'هاجر'}, forcedT = r => FORCE_T[clsKey(r.className)] ? canonT(FORCE_T[clsKey(r.className)]) : '';
+    const FORCE_T = {}, forcedT = r => FORCE_T[clsKey(r.className)] ? canonT(FORCE_T[clsKey(r.className)]) : '';
     const TMN = {}; TM.forEach(i => { const n = canonT(i.t); if(n) TMN[nrm(n)] = n; });
     const teacherOf = r => {
       { const f = forcedT(r); if(f) return f; }
