@@ -416,7 +416,7 @@ auth.onAuthStateChanged(u => {
     return;
   }
   $('login').style.display = 'none';
-  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٥';
+  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٦';
   // كل معلمة بتشوف بس النتايج اللي ownerEmail بتاعها = إيميلها
   const _em = String(u.email || '').toLowerCase();
   const _q = SHEIKH_EMAILS.indexOf(_em) !== -1 ? db.collection('classResults') : db.collection('classResults').where('ownerEmail', '==', _em);
@@ -1522,7 +1522,7 @@ function juzNoOf(r){
       return loose.length ? pick(loose) : bestVote(r);
     };
     /* تصحيح يدوي: فصل مكة بيطلع عند مريم من الجدول، وهو عند دعاء */
-    const teacherOf = r => { const t = teacherOf0(r); try{ if(t && clsKey(r.className) === clsKey('فصل مكة') && nrm(t) === nrm(canonT('مريم'))) return canonT('دعاء') || 'دعاء'; }catch(e){} return t; };
+    const teacherOf = r => { const t = teacherOf0(r); try{ if(t && clsKey(r.className) === clsKey('فصل مكة') && nrm(cleanT(t)).split(' ')[0] === nrm('مريم')) return canonT('دعاء') || 'دعاء'; }catch(e){} return t; };
     window.__ctTeacherOf = teacherOf; /* بيستخدمه تجميع الشهادات علشان يفرّق الفصول المتشابهة في الاسم حسب المحفظة */
     /* لو نفس اسم المحفظة في أكتر من فرع (زي هاجر): بنكتب جنب الاسم اسم الفرع عشان يتفرقوا */
     const bk2 = x => nrm(String(x || '').replace(/^\s*فرع\s+/, ''));
