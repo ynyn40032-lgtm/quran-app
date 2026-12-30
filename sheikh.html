@@ -416,7 +416,7 @@ auth.onAuthStateChanged(u => {
     return;
   }
   $('login').style.display = 'none';
-  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٤';
+  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٥';
   // كل معلمة بتشوف بس النتايج اللي ownerEmail بتاعها = إيميلها
   const _em = String(u.email || '').toLowerCase();
   const _q = SHEIKH_EMAILS.indexOf(_em) !== -1 ? db.collection('classResults') : db.collection('classResults').where('ownerEmail', '==', _em);
@@ -1501,7 +1501,7 @@ function juzNoOf(r){
     /* تصحيح يدوي: فصل الزبير عند المحفظة «هاجر» (اللي عندها الفصول الفردي) مش مريم — ومش هاجر عيد */
     const FORCE_T = {}, forcedT = r => FORCE_T[clsKey(r.className)] ? canonT(FORCE_T[clsKey(r.className)]) : '';
     const TMN = {}; TM.forEach(i => { const n = canonT(i.t); if(n) TMN[nrm(n)] = n; });
-    const teacherOf = r => {
+    const teacherOf0 = r => {
       { const f = forcedT(r); if(f) return f; }
       /* فصل فردي مكتوب على اختبار طالب/ة فيه اسم محفظة معروفة في الجدول: النتيجة دي بتتحسب عند المحفظة دي (بس للنتيجة، الفصل نفسه عند محفظته زي ما هو) */
       if(indOfClass(r.className)){ const w = canonT(r.supervisorName); if(w && TMN[nrm(w)]) return TMN[nrm(w)]; }
@@ -1521,6 +1521,8 @@ function juzNoOf(r){
       const k = clsKey(r.className), loose = TM.filter(i => clsKey(i.c) === k);
       return loose.length ? pick(loose) : bestVote(r);
     };
+    /* تصحيح يدوي: فصل مكة بيطلع عند مريم من الجدول، وهو عند دعاء */
+    const teacherOf = r => { const t = teacherOf0(r); try{ if(t && clsKey(r.className) === clsKey('فصل مكة') && nrm(t) === nrm(canonT('مريم'))) return canonT('دعاء') || 'دعاء'; }catch(e){} return t; };
     window.__ctTeacherOf = teacherOf; /* بيستخدمه تجميع الشهادات علشان يفرّق الفصول المتشابهة في الاسم حسب المحفظة */
     /* لو نفس اسم المحفظة في أكتر من فرع (زي هاجر): بنكتب جنب الاسم اسم الفرع عشان يتفرقوا */
     const bk2 = x => nrm(String(x || '').replace(/^\s*فرع\s+/, ''));
