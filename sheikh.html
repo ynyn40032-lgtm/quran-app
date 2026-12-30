@@ -416,7 +416,7 @@ auth.onAuthStateChanged(u => {
     return;
   }
   $('login').style.display = 'none';
-  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٦';
+  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٨';
   // كل معلمة بتشوف بس النتايج اللي ownerEmail بتاعها = إيميلها
   const _em = String(u.email || '').toLowerCase();
   const _q = SHEIKH_EMAILS.indexOf(_em) !== -1 ? db.collection('classResults') : db.collection('classResults').where('ownerEmail', '==', _em);
@@ -1521,8 +1521,20 @@ function juzNoOf(r){
       const k = clsKey(r.className), loose = TM.filter(i => clsKey(i.c) === k);
       return loose.length ? pick(loose) : bestVote(r);
     };
-    /* تصحيح يدوي: فصل مكة بيطلع عند مريم من الجدول، وهو عند دعاء */
-    const teacherOf = r => { const t = teacherOf0(r); try{ if(t && clsKey(r.className) === clsKey('فصل مكة') && nrm(cleanT(t)).split(' ')[0] === nrm('مريم')) return canonT('دعاء') || 'دعاء'; }catch(e){} return t; };
+    /* الفصل بيروح عند المحفظة المكتوبة وقت الاختبار (لو اسمها معروف في الجدول)، والجدول احتياطي بس */
+    const teacherOf = r => {
+      try{
+        if(!forcedT(r)){
+          const w = canonT(r.supervisorName);
+          if(w){
+            if(TMN[nrm(w)]) return TMN[nrm(w)];
+            const fw = nrm(cleanT(w)).split(' ')[0], hit = Object.keys(TMN).filter(k => k.split(' ')[0] === fw);
+            if(hit.length === 1 && String(cleanT(w)).split(' ').length === 1) return TMN[hit[0]];
+          }
+        }
+      }catch(e){}
+      return teacherOf0(r);
+    };
     window.__ctTeacherOf = teacherOf; /* بيستخدمه تجميع الشهادات علشان يفرّق الفصول المتشابهة في الاسم حسب المحفظة */
     /* لو نفس اسم المحفظة في أكتر من فرع (زي هاجر): بنكتب جنب الاسم اسم الفرع عشان يتفرقوا */
     const bk2 = x => nrm(String(x || '').replace(/^\s*فرع\s+/, ''));
