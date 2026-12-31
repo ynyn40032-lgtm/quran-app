@@ -416,7 +416,7 @@ auth.onAuthStateChanged(u => {
     return;
   }
   $('login').style.display = 'none';
-  $('who').textContent = (u.email || '') + ' · نسخة ٣١/١٢-٩';
+  $('who').textContent = (u.email || '') + ' · نسخة ٣١/١٢-١٠';
   // كل معلمة بتشوف بس النتايج اللي ownerEmail بتاعها = إيميلها
   const _em = String(u.email || '').toLowerCase();
   const _q = SHEIKH_EMAILS.indexOf(_em) !== -1 ? db.collection('classResults') : db.collection('classResults').where('ownerEmail', '==', _em);
@@ -1662,8 +1662,19 @@ function juzNoOf(r){
         '<div class="tc-sum">عدد الطلاب: ' + ad(rs.length) + ' — <span class="tc-ok">✅ ' + ad(x.pass) + ' ناجح</span> — <span class="' + (x.fail ? 'tc-no' : 'tc-ok') + '">❌ ' + ad(x.fail) + ' راسب</span>' + (x.excl ? ' — <span style="color:#5b3a9a;font-weight:800">🛡️ ' + ad(x.excl) + ' راسب غير محسوب (غياب)</span>' : '') + '</div>' +
         '<div class="tc-sub" style="font-size:13px">👆 اضغطي على اسم أي طالب لتشوفي تفاصيل اختباره</div>' +
         '<div class="tc-tbw"><table class="tc-tb"><thead><tr><th>م</th><th>الإسم</th><th>عدد الأخطاء</th><th style="width:64px">الغياب</th><th>الدرجة' + (mx ? '<div style="font-size:12px;font-weight:700;color:#8A6A20">من ' + ad(mx) + '</div>' : '') + '</th><th>النتيجة</th></tr></thead><tbody>' + rowsH + '</tbody></table></div>' +
+        '<button type="button" class="tc-b" id="tcExp">⬇ تنزيل الاختبار ده كملف</button>' +
         '<button type="button" class="tc-b" id="tcBackT">↩ فصول ' + esc(n) + '</button><button type="button" class="tc-b" id="tcBack">↩ كل المحفظين</button><button type="button" class="tc-b" id="tcClose">إغلاق</button>';
       box.querySelectorAll('td.nm[data-ri]').forEach(td => { td.onclick = () => openStu(rs[+td.dataset.ri], x, noteOfR(rs[+td.dataset.ri])); });
+      box.querySelector('#tcExp').onclick = () => {
+        try{
+          const F = ['student','gender','className','date','testType','supervisorName','branch','hizb','rub','grade','mistakes','notes','demotedTo','individual','app','examKind','questions','ts'];
+          const recs = rs.map(r => { const o = {}; F.forEach(k => { if(r[k] !== undefined) o[k] = r[k]; }); return o; });
+          const blob = new Blob([JSON.stringify({kind: 'sheikh-export-v1', exportedAt: new Date().toISOString(), records: recs})], {type: 'application/json'});
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+          a.download = 'sheikh-tests-' + String(x.dates && x.dates[0] || 'export').replace(/[^0-9-]/g, '') + '.json';
+          document.body.appendChild(a); a.click(); setTimeout(() => { try{ a.remove(); URL.revokeObjectURL(a.href); }catch(e){} }, 3000);
+        }catch(e){ alert('تعذّر تنزيل الملف: ' + ((e && e.message) || e)); }
+      };
       box.querySelector('#tcBackT').onclick = () => showTeacher(n);
       box.querySelector('#tcBack').onclick = showList;
       box.querySelector('#tcClose').onclick = close; box.querySelector('#tcClose2').onclick = close;
