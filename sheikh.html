@@ -416,7 +416,7 @@ auth.onAuthStateChanged(u => {
     return;
   }
   $('login').style.display = 'none';
-  $('who').textContent = (u.email || '') + ' · نسخة ٣٠/١٢-٨';
+  $('who').textContent = (u.email || '') + ' · نسخة ٣١/١٢-٩';
   // كل معلمة بتشوف بس النتايج اللي ownerEmail بتاعها = إيميلها
   const _em = String(u.email || '').toLowerCase();
   const _q = SHEIKH_EMAILS.indexOf(_em) !== -1 ? db.collection('classResults') : db.collection('classResults').where('ownerEmail', '==', _em);
@@ -801,7 +801,7 @@ $('bkBtn').addEventListener('click', () => {
     const g = {}, __bs = {};
     list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', b = String(r.branch || '').trim(); if(b) (__bs[c] = __bs[c] || new Set()).add(b); });
     /* 🏫 نفس اسم الفصل في فرعين مختلفين = فصلين منفصلين: كل فرع في قسم لوحده (طلابه وغيابه ومنقطعينه من فرعه بس) */
-    list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', b = String(r.branch || '').trim(), multi = !!(b && __bs[c] && __bs[c].size > 1), k = c + '\u0001' + kindOf(r) + (multi ? '\u0001' + b : '') + ((kindOf(r) === 's' && !indOfClass(c)) ? '\u0003' + String(subject(r) || '') : '') + '\u0004' + nm2(String(r.supervisorName || '').replace(/^\s*أ\s*[.\/]\s*/, '')).split(' ')[0]; (g[k] = g[k] || {name: c, rows: [], br: multi ? b : ((__bs[c] && __bs[c].size === 1) ? Array.from(__bs[c])[0] : ''), key: multi ? c + '\u0002' + b : c, multiBr: !!(__bs[c] && __bs[c].size > 1)}).rows.push(r); });
+    list.forEach(r => { const c = String(r.className || '').trim() || 'بدون فصل', b = String(r.branch || '').trim(), multi = !!(b && __bs[c] && __bs[c].size > 1), k = c + '\u0001' + kindOf(r) + (multi ? '\u0001' + b : '') + ((kindOf(r) === 's' && !indOfClass(c)) ? '\u0003' + String(subject(r) || '') : '') + '\u0004' + nm2(canonT(r.supervisorName) || String(r.supervisorName || '')) + '\u0005' + nm2(String(r.branch || '').replace(/^\s*فرع\s+/, '')); (g[k] = g[k] || {name: c, rows: [], br: multi ? b : ((__bs[c] && __bs[c].size === 1) ? Array.from(__bs[c])[0] : ''), key: multi ? c + '\u0002' + b : c, multiBr: !!(__bs[c] && __bs[c].size > 1)}).rows.push(r); });
     const __d0 = k => g[k].rows.map(dOf).filter(Boolean).sort()[0] || '', __b0 = k => k.split(/[\u0003\u0004]/)[0];
     return Object.keys(g).sort((a, b) => g[a].name.localeCompare(g[b].name, 'ar') || (__b0(a) < __b0(b) ? -1 : __b0(a) > __b0(b) ? 1 : 0) || (__d0(a) < __d0(b) ? -1 : __d0(a) > __d0(b) ? 1 : 0) || (a < b ? -1 : a > b ? 1 : 0)).map(k => ({name: g[k].name, br: g[k].br, key: g[k].key, multiBr: g[k].multiBr, rows: g[k].rows.sort((a, b) => String(a.student).localeCompare(String(b.student), 'ar') || (a.ts || 0) - (b.ts || 0))}));
   }
