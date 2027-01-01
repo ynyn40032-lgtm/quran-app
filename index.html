@@ -439,6 +439,9 @@ function swDiag(){
   var now = new Date(), key = swIso(now), wd = now.getDay(), out = [];
   var cl = []; try{ var r = JSON.parse(localStorage.getItem(SCHED_KEY) || 'null'); if(r && Array.isArray(r.classes)) cl = r.classes; }catch(e){}
   out.push('اليوم: ' + key);
+  try{ var _ks = [], _tot = 0; for(var _i = 0; _i < localStorage.length; _i++){ var _k = localStorage.key(_i), _l = (localStorage.getItem(_k) || '').length; _tot += _l; _ks.push([_k, _l]); } _ks.sort(function(x, y){ return y[1] - x[1]; });
+    out.push('💾 حجم بيانات البرنامج على الجهاز: ' + Math.round(_tot / 1024) + ' كيلو (عدد الخانات: ' + _ks.length + ')');
+    _ks.slice(0, 6).forEach(function(x){ out.push('   • ' + x[0] + ' = ' + Math.round(x[1] / 1024) + ' كيلو'); }); }catch(e){}
   try{ var _sh = JSON.parse(localStorage.getItem('quran-sheikh:tested') || '[]'), _sd = {}; if(Array.isArray(_sh)) _sh.forEach(function(x){ if(x && x.d) _sd[x.d] = 1; }); out.push('⭐ نسخة اختبارات المحفظات على الجهاز: ' + (Array.isArray(_sh) ? _sh.length : 0) + ' اختبار — آخر تاريخ: ' + (Object.keys(_sd).sort().pop() || 'لا يوجد')); }catch(e){}
   out.push('— فصول الجدول النهارده —');
   cl.filter(function(c){ if(c.dates && c.dates.length) return c.dates.indexOf(key) !== -1; return c.day !== null && c.day !== undefined && c.day === wd; }).forEach(function(c){ out.push(c.name + ' | فرع: ' + c.branch + ' | اسم مقارنة: ' + swBase(c.name)); });
@@ -483,7 +486,7 @@ function renderTodayBox(){
   if(!classes.length){ box.innerHTML = ''; return; }
   var now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate()), labels = ['النهارده', 'بكرة', 'بعد بكرة'], offs = (function(){ var o = [], k = 0; /* الجمعة إجازة: مابتظهرش في الاختبارات القادمة */ while(o.length < 3 && k < 10){ if(new Date(base.getFullYear(), base.getMonth(), base.getDate() + k).getDay() !== 5) o.push(k); k++; } return o; })();
   var tm0 = swTestedMap(), lateAll = swLate(classes, swIso(base), tm0), winKeys = offs.map(function(n){ return swIso(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n)); });
-  var h = '<div class="tb-h">📌 الاختبارات القادمة <span style="font-weight:400;color:#7C8A7E;">(دوسي للتفاصيل)</span> <a class="tb-dg" style="display:inline-block;margin-right:6px;padding:1px 9px;border-radius:10px;background:#EEE;color:#555;font-size:12px;font-weight:800;">🔍 تشخيص</a> <span style="font-size:11px;color:#9AA39B">نسخة 1/1 — ح</span></div>';
+  var h = '<div class="tb-h">📌 الاختبارات القادمة <span style="font-weight:400;color:#7C8A7E;">(دوسي للتفاصيل)</span> <a class="tb-dg" style="display:inline-block;margin-right:6px;padding:1px 9px;border-radius:10px;background:#EEE;color:#555;font-size:12px;font-weight:800;">🔍 تشخيص</a> <span style="font-size:11px;color:#9AA39B">نسخة 1/1 — ط</span></div>';
   for(var ii = 0; ii < offs.length; ii++){
     var i = offs[ii], d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i), key = swIso(d), wd = d.getDay();
     var tm = swTestedMap();
