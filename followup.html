@@ -1,0 +1,48 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>متابعة الفصول</title>
+<style>:root{color-scheme:light dark}body{font-family:Tahoma,Arial,sans-serif;max-width:480px;margin:auto;padding:16px;font-size:17px;line-height:1.7}
+input,select,textarea,button{width:100%;box-sizing:border-box;padding:11px;font:inherit;margin:4px 0 12px;border-radius:10px;border:1px solid #888}
+button{background:#0F2440;color:#fff}.row{display:flex;gap:8px;align-items:center}.row span{flex:1}.row select{width:130px}
+.card{border:1px solid #888;border-radius:10px;padding:10px;margin-bottom:10px;white-space:pre-line}[hidden]{display:none}#m{font-weight:bold}</style></head><body>
+<h2>متابعة الفصول</h2><p id="m" role="status"></p><noscript>افتحي الصفحة في كروم</noscript>
+<div id="login"><input id="em" type="email" dir="ltr" placeholder="الإيميل"><input id="pw" type="password" placeholder="كلمة السر"><button id="in">دخول</button></div>
+<div id="app" hidden><input id="date" type="date">
+ <div id="teacher"><input id="cls" placeholder="اسم الفصل">
+  <textarea id="names" rows="5" placeholder="أسماء الطلاب، كل اسم في سطر"></textarea><div id="list"></div>
+  <input id="cur" placeholder="المنهج: الحفظ والمراجعة"><input id="note" placeholder="ملاحظة"><button id="save">حفظ</button></div>
+ <div id="boss" hidden></div><button id="out">خروج</button></div>
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import{getFirestore,doc,setDoc,collection,query,where,getDocs}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app=initializeApp({apiKey:'AIzaSyAjr3fKiGeWU2KOftf52eGogRD2OHq5mpo',authDomain:'quran-tests-645cd.firebaseapp.com',projectId:'quran-tests-645cd'});
+const au=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i),BOSS='iman@school.com';
+const TEACHERS=['abdelrahman','doaa','shaimaa','basma','hagar','basant','asmaa','mariam'].map(n=>n+'@school.com');
+const say=t=>$('m').textContent=t;let me,st={};
+$('date').value=new Date().toLocaleDateString('en-CA');
+$('in').onclick=()=>signInWithEmailAndPassword(au,$('em').value.trim(),$('pw').value).then(()=>say('')).catch(()=>say('الإيميل أو كلمة السر غلط'));
+$('out').onclick=()=>signOut(au);
+onAuthStateChanged(au,u=>{me=u;$('login').hidden=!!u;$('app').hidden=!u;if(!u)return;
+ const b=u.email===BOSS;$('boss').hidden=!b;$('teacher').hidden=b;
+ if(b)show();else{$('cls').value=localStorage.getItem('fu-last-'+u.uid)||'';load()}});
+const key=()=>'fu-'+me.uid+'-'+$('cls').value.trim();
+function load(){$('names').value=localStorage.getItem(key())||'';st={};draw()}
+function names(){return [...new Set($('names').value.split('\n').map(s=>s.trim()).filter(Boolean))]}
+function draw(){$('list').replaceChildren(...names().map(n=>{const r=document.createElement('div');r.className='row';
+ const s=document.createElement('span');s.textContent=n;const o=document.createElement('select');
+ ['حاضر','غايب','مستأذن'].forEach(v=>o.add(new Option(v)));o.value=st[n]||'حاضر';o.onchange=()=>st[n]=o.value;r.append(s,o);return r}))}
+$('cls').onchange=load;$('names').oninput=draw;
+$('date').onchange=()=>{if(me.email===BOSS)show();else{st={};draw();$('cur').value=$('note').value='';say('')}};
+$('save').onclick=async()=>{const c=$('cls').value.trim(),d=$('date').value,l=names();
+ if(!c||!d||!l.length)return say('اكتبي اسم الفصل والطلاب');
+ localStorage.setItem(key(),l.join('\n'));localStorage.setItem('fu-last-'+me.uid,c);say('جاري الحفظ...');
+ try{await setDoc(doc(db,'daily',d+'_'+me.uid+'_'+c.replaceAll('/','-')),{uid:me.uid,email:me.email,date:d,cls:c,students:l.map(n=>({n,s:st[n]||'حاضر'})),cur:$('cur').value,note:$('note').value});say('✅ اتحفظ')}
+ catch(e){say('ماتحفظش: '+e.code)}};
+function card(t){const e=document.createElement('div');e.className='card';e.textContent=t;return e}
+async function show(){say('جاري التحميل...');$('boss').replaceChildren();
+ try{const q=await getDocs(query(collection(db,'daily'),where('date','==',$('date').value))),done=new Set();
+  q.forEach(x=>{const r=x.data();done.add(r.email);const f=s=>r.students.filter(a=>a.s===s).map(a=>a.n);
+   $('boss').append(card(`${r.cls} (${r.email.split('@')[0]})\nحاضر: ${f('حاضر').length} من ${r.students.length}\nغايب: ${f('غايب').join('، ')||'مفيش'}\nمستأذن: ${f('مستأذن').join('، ')||'مفيش'}\nالمنهج: ${r.cur||'-'}\nملاحظة: ${r.note||'-'}`))});
+  $('boss').append(card('لسه ماسجلوش:\n'+(TEACHERS.filter(t=>!done.has(t)).map(t=>t.split('@')[0]).join('، ')||'الكل سجل')));say('')}
+ catch(e){say('ماقدرتش أحمّل: '+e.code)}}
+</script></body></html>
