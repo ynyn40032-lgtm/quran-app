@@ -1,8 +1,8 @@
 /* مركز الأمين: تشغيل البرنامج من غير نت بعد أول فتح بالنت. */
-const CACHE = 'qa-offline-v1';
+const CACHE = 'qa-offline-v2';
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(['./', 'index.html'].map(u => c.add(u).catch(() => {})))));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(['./', 'index.html'].map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
@@ -24,6 +24,8 @@ self.addEventListener('fetch', e => {
       if(r && r.ok && r.type === 'basic'){ cache.put(new Request(url.origin + url.pathname), r.clone()).catch(() => {}); }
       return r;
     });
+    /* التحميل يكمّل في الخلفية حتى لو النت بطيء، فالنسخة الجديدة تتحفظ للفتحة الجاية */
+    try{ e.waitUntil(net.catch(() => {})); }catch(_){}
     if(!cached) return net;
     return Promise.race([net.catch(() => cached), new Promise(res => setTimeout(() => res(cached), 6000))]);
   })());
